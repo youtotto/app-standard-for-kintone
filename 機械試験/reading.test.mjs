@@ -26,7 +26,7 @@ function fixture(){
     // A match on a secondary app alone must be returned by the query.
     assert.equal(b.query,'main_app in ("A-1","A-2") or also_app_id in ("A-1","A-2") or main_biz in ("B-1","B-2") limit 500');
     assert.equal(b.totalCount,true);
-    assert.deepEqual([...b.fields],['$id','$revision','readiness','review_state','change_state']);
+    assert.deepEqual([...b.fields],['$id','$revision','readiness','review_state','change_state','change_type','effective_on']);
     return rows['103'].filter(r=>['A-1','A-2'].includes(r.main_app)||['B-1','B-2'].includes(r.main_biz)||
       r.also_apps.some(x=>['A-1','A-2'].includes(x.value.also_app_id.value)));
   }
@@ -181,4 +181,24 @@ test('未実装の相談や作業の確認待ちは保留としない。運用�
     change(11,{...proposal,change_state:'保留'}));
   assert.deepEqual((await f.run()).related.map(x=>[x.id,x.reason]),[
     ['8','停止・要修正'],['9','停止・要修正'],['10','保留・確認待ち'],['11','保留・確認待ち']]);
+});
+
+test('共用先の一部停止と副対象の停止・再開をすべて示す。予定も自動許可しない',async()=>{
+  const f=fixture(),other={main_app:'A-9',main_biz:'B-9',change_type:'運用変更'};
+  const sub={...other,also_apps:[table({also_app_id:'A-2'})]};
+  f.rows['103'].push(change(5,{...other,main_biz:'B-2',readiness:'一部停止',effective_on:'2027-01-01'}),
+    change(6,{...sub,readiness:'停止',effective_on:'2027-01-02'}),
+    change(7,{...sub,readiness:'開始可',effective_on:'2027-02-01'}),
+    change(8,{...sub,readiness:'未判定',change_state:'検討中'}),
+    change(9,{...other,readiness:'停止'}));
+  const r=await f.run();
+  assert.deepEqual(r.related.map(x=>[x.id,x.reason,x.effectiveOn]),[
+    ['5','一部停止','2027-01-01'],['6','停止','2027-01-02'],['7','運用変更・再開範囲を確認','2027-02-01']]);
+  assert.deepEqual(r.warnings,[]);
+  assert.doesNotMatch(JSON.stringify(r),/本人の発言|秘密|開始可/);
+});
+test('停止は適用日不明でも参照先を返し、判断の確認を促す',async()=>{
+  const f=fixture();f.c.readiness='停止';
+  const r=await f.run();assert.equal(r.related[0].reason,'停止');
+  assert.match(r.warnings.join(),/適用日/);
 });

@@ -10,7 +10,7 @@ export function decisionFields(input){
   const lf=s=>s.replace(/\r\n?/g,'\n');
   const label=/【[^】\n]*(?:本人|原文|回答|補足|追記|判断前の表示|確認時点の情報)[^】\n]*】|^[ \t　]*(?:AI|仲介者|アシスタント|本人)(?:の|からの)?(?:補足|追記|提案|回答)?[ \t　]*[：:｜]/imu;
   const clean=s=>!!s.replace(/[\s\u200b\u200c\u200d\ufeff]/gu,'')&&!label.test(lf(s));
-  const scope=/^(?:開始可|開始不可|保留)｜(.+)$/u.exec(human_question)?.[1];
+  const scope=/^(?:開始可|開始不可|一部停止|停止|保留)｜(.+)$/u.exec(human_question)?.[1];
   if(!scope||!clean(answer)||!before.trim()||before.includes('【判断前の表示】')||
      (ai_note&&(!clean(ai_note)||lf(answer).includes(lf(ai_note).trim()))))bad();
   let offset=0;

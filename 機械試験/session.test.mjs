@@ -32,7 +32,7 @@ test('verify catches each configured view and related filter change with no writ
      obj.filterCond=prev;checked++;
    }
  }
- assert.equal(checked,41);
+ assert.equal(checked,42);
  assert.ok((await f.run('verify')).ok);
  assert.equal(f.writes().length,count);
 });
@@ -204,7 +204,7 @@ test('modified defaults, review visibility and queue order are detected on re-re
   [f.live['61'].properties.biz_state,'defaultValue','運用中'],
   [f.live['63'].properties.review_state,'defaultValue','確認済み'],
   [f.live['63'].properties.readiness,'defaultValue','開始可'],
-  [f.live['63'].views['別チャットで要確認'],'index','5'],
+  [f.live['63'].views['独立レビュー待ち'],'index','5'],
   [f.live['62'].properties.app_changes.referenceTable,'displayFields',['change_state']]
  ];
  for(const [o,k,v] of mutations){

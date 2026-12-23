@@ -10,7 +10,7 @@ const scope={
   change:['change_key','change_title','main_biz','main_app','parent_key','sharing','change_type','change_state',
     'risk_level','risk_reason','decision_route','verdict','fit_state','readiness','review_state',
     'request_body','change_detail','chosen','reason','excluded','decided_by','decided_on',
-    'human_question','launch_by','launch_on','launch_note','review_note','verification','next_step']
+    'human_question','launch_by','launch_on','effective_on','launch_note','review_note','verification','next_step']
 };
 const filled=x=>x!=null&&(typeof x!=='string'||!!x.trim())&&(!Array.isArray(x)||!!x.length);
 function compactRow(row){
@@ -45,12 +45,28 @@ export function handoff(mode='compact',input){
     const need=[];
     if(r.change_key){
       if(!filled(r.readiness))need.push('運用判断が不明');
-      if(['開始可','開始不可','確認待ち'].includes(r.readiness)&&!filled(r.launch_note))need.push('本人の判断原文を確認');
-      if(r.readiness==='開始可'&&(!filled(r.launch_by)||!filled(r.launch_on)))need.push('判断者・判断日を確認');
+      if(['開始可','開始不可','確認待ち','停止','一部停止'].includes(r.readiness)&&!filled(r.launch_note))need.push('本人の判断原文を確認');
+      const stop=['停止','一部停止'].includes(r.readiness);
+      const restart=r.change_type==='運用変更'&&r.readiness==='開始可';
+      if((stop||restart)&&r.decision_route!=='再判断')need.push('停止・再開は再判断');
+      if((stop||restart)&&!filled(r.effective_on))need.push('判断の適用日を確認');
+      if((stop||restart)&&(!changes.has(r.parent_key)||r.parent_key===r.change_key))need.push('直前の関連対応を確認');
+      if((stop||r.readiness==='開始可')&&(!filled(r.launch_by)||!filled(r.launch_on)))need.push('判断者・判断日を確認');
       if(r.decision_route==='継承'){
         const origin=/^継承｜([^｜]+)｜/.exec(r.human_question)?.[1];
-        if(!changes.has(origin)||!changes.has(r.parent_key)||r.parent_key===r.change_key||origin===r.change_key)
+        if(changes.get(origin)?.readiness!=='開始可'||!changes.has(r.parent_key)||r.parent_key===r.change_key||origin===r.change_key)
           need.push('元の判断と直前の継承記録を確認');
+        const seen=new Set([r.change_key]);
+        let key=r.parent_key;
+        while(key&&key!==origin&&!seen.has(key)){
+          seen.add(key);
+          const prev=changes.get(key);
+          if(['停止','一部停止'].includes(prev?.readiness)){
+            need.push('継承途中の停止範囲と再開判断を確認');break;
+          }
+          key=prev?.parent_key;
+        }
+        if(key!==origin&&!need.length)need.push('継承経路を原本で確認');
       }
     }
     if(r.app_key){

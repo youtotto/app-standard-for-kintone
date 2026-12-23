@@ -19,8 +19,29 @@ function installerData(){
   return gzipSync(JSON.stringify({plan,icons}),{level:9}).toString('base64');
 }
 
+export async function uploadFile(checkTab,{name,blob},label){
+  checkTab();
+  try{
+    const form=new FormData();
+    const csrf=globalThis.kintone.getRequestToken();
+    if(typeof csrf!=='string'||!csrf.trim())throw Error();
+    form.append('__REQUEST_TOKEN__',csrf);
+    form.append('file',blob,name);
+    const res=await fetch(location.origin+'/k/v1/file.json',{
+      method:'POST',mode:'same-origin',credentials:'same-origin',redirect:'error',
+      headers:{'X-Requested-With':'XMLHttpRequest'},body:form
+    });
+    if(!res.ok)throw Error();
+    const {fileKey}=await res.json();
+    if(typeof fileKey!=='string'||!fileKey.trim())throw Error();
+    return {type:'FILE',file:{fileKey}};
+  }catch{
+    throw Error(label+'の送信失敗または結果不明 '+name+'。再送せず進捗と権限を確認');
+  }
+}
+
 // Only data is compressed. Decode all three images before creating anything.
-async function prepareInstall(data,checkTab){
+async function prepareInstall(data,checkTab,send){
   if(typeof globalThis.kintone.getRequestToken!=='function'||typeof fetch!=='function'||
      typeof FormData!=='function'||typeof DecompressionStream!=='function')
     throw Error('このタブではアイコン付きの初期構築を実行できません');
@@ -31,32 +52,12 @@ async function prepareInstall(data,checkTab){
     const {name,data}=icons[token];
     return {name,blob:new Blob([decode(data)],{type:'image/png'})};
   });
-  async function upload(i){
-    checkTab();
-    const {name,blob}=files[i];
-    try{
-      const form=new FormData();
-      const csrf=globalThis.kintone.getRequestToken();
-      if(typeof csrf!=='string'||!csrf.trim())throw Error();
-      form.append('__REQUEST_TOKEN__',csrf);
-      form.append('file',blob,name);
-      const res=await fetch(location.origin+'/k/v1/file.json',{
-        method:'POST',mode:'same-origin',credentials:'same-origin',redirect:'error',
-        headers:{'X-Requested-With':'XMLHttpRequest'},body:form
-      });
-      if(!res.ok)throw Error();
-      const {fileKey}=await res.json();
-      if(typeof fileKey!=='string'||!fileKey.trim())throw Error();
-      return {type:'FILE',file:{fileKey}};
-    }catch{
-      throw Error('アイコンの送信失敗または結果不明 '+name+'。再送せず進捗と権限を確認');
-    }
-  }
+  const upload=i=>send(checkTab,files[i],'アイコン');
   return {plan,upload,files};
 }
 
 // Runs only in the authorized Kintone space tab.
-async function inSpace({command,domain,space,approval},catalog,design,manager,prepare){
+async function inSpace({command,domain,space,approval},catalog,design,manager,prepare,send){
   const key=Symbol.for('kintone-chat-agent.progress.'+space);
   const checkTab=()=>{
     if(location.origin!=='https://'+domain || !/^\/k\/?$/.test(location.pathname) ||
@@ -106,7 +107,7 @@ async function inSpace({command,domain,space,approval},catalog,design,manager,pr
       const info=await catalog(design).inspect(api,space);
       return {command,ok:true,result:{domain,...info},progress:progress()};
     }
-    const install=command==='create'?await prepare(design,checkTab):null;
+    const install=command==='create'?await prepare(design,checkTab,send):null;
     const engine=manager(install?.plan??design,ms=>new Promise(resolve=>setTimeout(resolve,ms)),catalog);
     const result=await engine.run({api,install,domain,space,command,approval,mode:'standard',
       openLog:()=>{const write=openLog();started=true;return write}});
@@ -130,7 +131,7 @@ export function pageExpression(command,domain,space,approval){
   const design=command==='inspect'?plan.map(({name})=>({name})):command==='create'?installerData():plan;
   const parts=command==='progress'?[]:[spaceCatalog.toString(),JSON.stringify(design)];
   if(command==='verify'||command==='create')parts.push(createManager.toString());
-  if(command==='create')parts.push(prepareInstall.toString());
+  if(command==='create')parts.push(prepareInstall.toString(),uploadFile.toString());
   const args=parts.map(x=>','+x).join('');
   return ('('+inSpace.toString()+')('+options+args+')').replace(/\r\n?/g,'\n').replaceAll('\u2007','\\u2007');
 }

@@ -59,3 +59,34 @@ test('handoff retains the original once, leaves AI out of the heading and is ide
   assert.ok(!r.human_question.includes(input.ai_note));
   assert.ok(!r.check_original);assert.deepEqual(handoff('compact',out),out);
 });
+
+test('開始→一部停止→停止→範囲を絞った再開を別件で渡し、過去の原文を維持',()=>{
+ const d=change(decisionFields(input));
+ const first=structuredClone(d.rows[0]);
+ const add=(id,verdict,scope,day)=>{
+   const answer=scope+'。';
+   const fields=decisionFields({human_question:verdict+'｜'+scope,answer,before:'運用範囲は？'});
+   d.rows.push({...first,...fields,change_key:id,parent_key:d.rows.at(-1).change_key,change_type:'運用変更',
+     readiness:verdict,effective_on:day,launch_on:'2026-12-23',decision_route:'再判断'});
+ };
+ add('C-8','一部停止','1月1日から新規受付を停止し既存分だけ継続','2027-01-01');
+ add('C-9','停止','1月5日から全件停止','2027-01-05');
+ add('C-10','開始可','2月1日に東支店だけ再開、西支店は停止を継続','2027-02-01');
+ const orig=structuredClone(d),out=handoff('compact',d);
+ assert.deepEqual(d,orig);assert.deepEqual(d.rows[0],first);
+ assert.deepEqual(out.rows.map(r=>r.readiness),['開始可','一部停止','停止','開始可']);
+ for(const [i,r] of out.rows.entries()){
+   assert.equal(r.launch_note,d.rows[i].launch_note);assert.equal(r.effective_on,d.rows[i].effective_on);
+   assert.equal(r.parent_key,d.rows[i].parent_key);assert.ok(!r.check_original);
+ }
+ assert.match(out.rows.at(-1).launch_note,/西支店は停止を継続/);
+});
+for(const readiness of ['停止','一部停止'])test(readiness+'の欠落情報と、停止をまたぐ旧判断の継承を見落とさない',()=>{
+ const d=change(decisionFields(input));
+ d.rows.push({change_key:'C-8',parent_key:'C-7',readiness,change_type:'運用変更'},
+   {change_key:'C-9',parent_key:'C-8',readiness:'対象外',decision_route:'継承',human_question:'継承｜C-7｜全社'});
+ const [,stop,child]=handoff('compact',d).rows;
+ for(const t of ['原文','適用日','判断者'])assert.ok(stop.check_original.join().includes(t));
+ assert.match(child.check_original.join(),/停止範囲/);
+ assert.equal(child.readiness,'対象外');
+});

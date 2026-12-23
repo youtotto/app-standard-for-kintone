@@ -132,7 +132,7 @@ async function checkCycle(opt,readTargets){
   const apps=list(appKeys);
   const query='main_app in '+apps+' or also_app_id in '+apps+' or main_biz in '+list(bizKeys)+' limit 500';
   const status=['readiness','review_state','change_state'];
-  const fields=['$id','$revision',...status];
+  const fields=['$id','$revision',...status,'change_type','effective_on'];
   const result=await get('records',{app:changes,query,fields,totalCount:true});
   const rows=Array.isArray(result?.records)?result.records:[];
   const warnings=new Set(),related=[],seen=new Set();
@@ -153,9 +153,18 @@ async function checkCycle(opt,readTargets){
     const missing=status.some(k=>!value(k));
     if(missing)warnings.add('状態を取得できない履歴あり。原本と閲覧権限を確認');
     const [decision,review,state]=status.map(k=>value(k)||(n===id&&current[k]?.value));
-    const reason=decision==='開始不可'||review==='要修正'?'停止・要修正':
+    const operation=value('change_type')||(n===id&&current.change_type?.value);
+    const stop=decision==='停止'||decision==='一部停止';
+    const restart=operation==='運用変更'&&decision==='開始可';
+    const issue=decision==='開始不可'||review==='要修正'?'停止・要修正':
       decision==='確認待ち'||state==='保留'?'保留・確認待ち':'';
-    if(reason)related.push({id:n,revision,url:link(changes,n),reason});
+    const event=stop?decision:restart?'運用変更・再開範囲を確認':'';
+    const reason=[event,issue].filter(Boolean).join('／');
+    if(reason){
+      const effectiveOn=value('effective_on')||(n===id&&current.effective_on?.value)||null;
+      if((stop||restart)&&!effectiveOn)warnings.add('対応'+n+'の判断の適用日を確認');
+      related.push({id:n,revision,url:link(changes,n),reason,...(effectiveOn?{effectiveOn}:{})});
+    }
   }
   for(const row of rows)inspect(row);
   if(!seen.has(id)){
@@ -170,7 +179,7 @@ async function checkCycle(opt,readTargets){
   }
   for(const s of base.settings)guard(await revisionOf(s.app)===s.revision,'読取中に設定変更。再確認');
   return {...base,related,warnings:[...warnings],
-    notice:'閲覧できる主・副対象の検索結果のみ。該当なしでも検索漏れや権限外の記録があり得る。確認先のうち、今の利用に関わる保留・停止・要修正だけが継承に影響する。運用の許可は判定しない。'};
+    notice:'閲覧できる主・副対象の検索結果のみ。該当なしでも検索漏れや権限外の記録があり得る。適用日と本人の判断で、今の利用に関わる停止範囲と再開範囲、保留・要修正を照合。運用の許可は判定しない。'};
 }
 
 export function cycleExpression(mode,domain,...args){

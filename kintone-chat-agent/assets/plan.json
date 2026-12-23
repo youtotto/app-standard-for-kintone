@@ -37,6 +37,14 @@
           "終了": {
             "label": "終了",
             "index": 4
+          },
+          "一部停止": {
+            "label": "一部停止",
+            "index": 5
+          },
+          "停止": {
+            "label": "停止",
+            "index": 6
           }
         },
         "required": true,
@@ -194,6 +202,7 @@
             "change_state",
             "decision_route",
             "readiness",
+            "effective_on",
             "human_question",
             "completed_on"
           ],
@@ -711,6 +720,10 @@
           "停止": {
             "label": "停止",
             "index": 3
+          },
+          "一部停止": {
+            "label": "一部停止",
+            "index": 4
           }
         },
         "required": true,
@@ -1043,6 +1056,7 @@
             "change_state",
             "decision_route",
             "readiness",
+            "effective_on",
             "human_question",
             "completed_on"
           ],
@@ -1611,6 +1625,7 @@
         "index": "0",
         "fields": [
           "app_name",
+          "app_state",
           "main_biz_name",
           "app_url",
           "impact_in",
@@ -1666,11 +1681,12 @@
         "index": "6",
         "fields": [
           "app_name",
+          "app_state",
           "main_biz_name",
           "app_features",
           "app_url"
         ],
-        "filterCond": "app_state in (\"運用中\")",
+        "filterCond": "app_state in (\"運用中\",\"一部停止\")",
         "sort": "app_name asc"
       },
       "確認日が未登録": {
@@ -1765,7 +1781,7 @@
     "number": "change_no",
     "numberLabel": "対応番号",
     "title": "change_title",
-    "description": "重要度は誤った場合の影響、優先度は対応順です。「継承」は元の範囲だけ有効です。継承元と条件は「運用の判断・残る条件」で確認します。手入力時は背景・要望と未使用の対応IDが必要です。",
+    "description": "停止・一部停止・再開は元の対応から追加登録します。対象と継続条件は「運用の判断・残る条件」で確認してください。手入力時は背景・要望と未使用の対応IDが必要です。",
     "properties": {
       "change_title": {
         "code": "change_title",
@@ -2245,7 +2261,7 @@
       "readiness": {
         "type": "DROP_DOWN",
         "code": "readiness",
-        "label": "今回の運用開始の判断（人）",
+        "label": "今回の運用判断（人）",
         "defaultValue": "未判定",
         "required": true,
         "options": {
@@ -2268,6 +2284,14 @@
           "対象外": {
             "label": "対象外",
             "index": "4"
+          },
+          "一部停止": {
+            "label": "一部停止",
+            "index": "5"
+          },
+          "停止": {
+            "label": "停止",
+            "index": "6"
           }
         }
       },
@@ -2285,7 +2309,7 @@
       },
       "review_state": {
         "code": "review_state",
-        "label": "別チャットのレビュー",
+        "label": "独立レビュー",
         "type": "DROP_DOWN",
         "options": {
           "未確認": {
@@ -2321,7 +2345,7 @@
       },
       "review_note": {
         "code": "review_note",
-        "label": "別チャットで確かめた範囲・根拠・指摘",
+        "label": "レビュー方法・確認範囲・根拠・指摘",
         "type": "MULTI_LINE_TEXT"
       },
       "launch_by": {
@@ -2395,6 +2419,12 @@
         },
         "required": false,
         "defaultValue": ""
+      },
+      "effective_on": {
+        "code": "effective_on",
+        "label": "判断の適用日",
+        "type": "DATE",
+        "defaultNowValue": false
       }
     },
     "refs": {
@@ -2415,7 +2445,9 @@
             "risk_level",
             "change_state",
             "decision_route",
-            "readiness"
+            "readiness",
+            "effective_on",
+            "human_question"
           ],
           "sort": "change_no desc",
           "size": "30",
@@ -2439,7 +2471,9 @@
             "risk_level",
             "change_state",
             "decision_route",
-            "readiness"
+            "readiness",
+            "effective_on",
+            "human_question"
           ],
           "sort": "change_no desc",
           "size": "30",
@@ -2544,21 +2578,28 @@
             "code": "fit_state",
             "type": "DROP_DOWN",
             "size": {
-              "width": "240"
+              "width": "200"
             }
           },
           {
             "code": "review_state",
             "type": "DROP_DOWN",
             "size": {
-              "width": "320"
+              "width": "220"
             }
           },
           {
             "code": "readiness",
             "type": "DROP_DOWN",
             "size": {
-              "width": "360"
+              "width": "260"
+            }
+          },
+          {
+            "type": "DATE",
+            "code": "effective_on",
+            "size": {
+              "width": "240"
             }
           }
         ]
@@ -3158,7 +3199,7 @@
       "未完了の対応": {
         "name": "未完了の対応",
         "type": "LIST",
-        "index": "3",
+        "index": "4",
         "fields": [
           "priority",
           "change_state",
@@ -3173,7 +3214,7 @@
       "プロジェクト別": {
         "name": "プロジェクト別",
         "type": "LIST",
-        "index": "7",
+        "index": "8",
         "fields": [
           "project",
           "change_title",
@@ -3188,7 +3229,7 @@
       "完了後の確認": {
         "name": "完了後の確認",
         "type": "LIST",
-        "index": "10",
+        "index": "11",
         "fields": [
           "change_title",
           "next_step",
@@ -3202,7 +3243,7 @@
       "判断済みの方針": {
         "name": "判断済みの方針",
         "type": "LIST",
-        "index": "12",
+        "index": "13",
         "fields": [
           "change_title",
           "verdict",
@@ -3217,7 +3258,7 @@
       "複数アプリの対応": {
         "name": "複数アプリの対応",
         "type": "LIST",
-        "index": "13",
+        "index": "14",
         "fields": [
           "change_title",
           "main_app_name",
@@ -3230,7 +3271,7 @@
       "手順・仕様の確認": {
         "name": "手順・仕様の確認",
         "type": "LIST",
-        "index": "16",
+        "index": "17",
         "fields": [
           "change_title",
           "main_app_name",
@@ -3243,7 +3284,7 @@
       "更新要否が未確認": {
         "name": "更新要否が未確認",
         "type": "LIST",
-        "index": "15",
+        "index": "16",
         "fields": [
           "change_title",
           "main_app_name",
@@ -3256,7 +3297,7 @@
       "すべての対応": {
         "name": "すべての対応",
         "type": "LIST",
-        "index": "20",
+        "index": "21",
         "fields": [
           "change_title",
           "risk_level",
@@ -3273,7 +3314,7 @@
       "自分の未完了": {
         "name": "自分の未完了",
         "type": "LIST",
-        "index": "4",
+        "index": "5",
         "fields": [
           "change_title",
           "change_state",
@@ -3287,7 +3328,7 @@
       "新着の相談": {
         "name": "新着の相談",
         "type": "LIST",
-        "index": "8",
+        "index": "9",
         "fields": [
           "change_title",
           "request_body",
@@ -3300,7 +3341,7 @@
       "確認待ち": {
         "name": "確認待ち",
         "type": "LIST",
-        "index": "9",
+        "index": "10",
         "fields": [
           "change_title",
           "next_step",
@@ -3314,7 +3355,7 @@
       "判断の記録": {
         "name": "判断の記録",
         "type": "LIST",
-        "index": "11",
+        "index": "12",
         "fields": [
           "change_title",
           "verdict",
@@ -3328,7 +3369,7 @@
       "追加対応の一覧": {
         "name": "追加対応の一覧",
         "type": "LIST",
-        "index": "14",
+        "index": "15",
         "fields": [
           "parent_title",
           "risk_level",
@@ -3344,7 +3385,7 @@
       "引き渡し用｜共有承認済み": {
         "name": "引き渡し用｜共有承認済み",
         "type": "LIST",
-        "index": "18",
+        "index": "19",
         "fields": [
           "project",
           "change_title",
@@ -3359,7 +3400,7 @@
       "引き渡し前の確認": {
         "name": "引き渡し前の確認",
         "type": "LIST",
-        "index": "17",
+        "index": "18",
         "fields": [
           "project",
           "change_title",
@@ -3372,7 +3413,7 @@
       "社内限定": {
         "name": "社内限定",
         "type": "LIST",
-        "index": "19",
+        "index": "20",
         "fields": [
           "change_title",
           "risk_level",
@@ -3396,7 +3437,7 @@
         ],
         "filterCond": "sharing not in (\"社内限定\") and change_state not in (\"完了\",\"見送り\") and assignee in (\"\")",
         "sort": "priority asc, due_date asc",
-        "index": "5"
+        "index": "6"
       },
       "期限が未定": {
         "name": "期限が未定",
@@ -3410,7 +3451,7 @@
         ],
         "filterCond": "sharing not in (\"社内限定\") and change_state not in (\"完了\",\"見送り\") and due_date = \"\"",
         "sort": "priority asc, 更新日時 desc",
-        "index": "6"
+        "index": "7"
       },
       "対応と運用準備": {
         "name": "対応と運用準備",
@@ -3430,8 +3471,8 @@
         "filterCond": "sharing not in (\"社内限定\") and change_state not in (\"見送り\")",
         "sort": "priority asc, due_date asc, 更新日時 desc"
       },
-      "別チャットで要確認": {
-        "name": "別チャットで要確認",
+      "独立レビュー待ち": {
+        "name": "独立レビュー待ち",
         "index": "1",
         "type": "LIST",
         "fields": [
@@ -3472,7 +3513,7 @@
       "継承した対応": {
         "name": "継承した対応",
         "type": "LIST",
-        "index": "21",
+        "index": "22",
         "fields": [
           "change_title",
           "main_app_name",
@@ -3483,6 +3524,23 @@
         ],
         "filterCond": "sharing not in (\"社内限定\") and decision_route in (\"継承\") and change_state in (\"完了\")",
         "sort": "change_no desc"
+      },
+      "運用判断の履歴": {
+        "name": "運用判断の履歴",
+        "type": "LIST",
+        "index": "3",
+        "fields": [
+          "main_app_name",
+          "main_biz_name",
+          "change_title",
+          "readiness",
+          "effective_on",
+          "human_question",
+          "launch_by",
+          "launch_on"
+        ],
+        "filterCond": "sharing not in (\"社内限定\") and readiness in (\"開始可\",\"開始不可\",\"確認待ち\",\"停止\",\"一部停止\")",
+        "sort": "effective_on desc, launch_on desc"
       }
     },
     "actions": {
