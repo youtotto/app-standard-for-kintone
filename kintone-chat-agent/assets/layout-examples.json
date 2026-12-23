@@ -1,0 +1,417 @@
+[
+  {
+    "mode": "new",
+    "profile": "master",
+    "sections": {
+      "identity": [
+        [
+          "asset_id",
+          "asset_name",
+          "active"
+        ]
+      ],
+      "attributes": [
+        [
+          "category",
+          "shelf"
+        ]
+      ],
+      "contact": [
+        [
+          "owner",
+          "dept"
+        ]
+      ],
+      "links": [
+        [
+          "loans"
+        ]
+      ],
+      "notes": [
+        [
+          "memo"
+        ]
+      ]
+    },
+    "beforeRow": {
+      "category": "種類を変える前に、貸出側の承認条件を確認してください。"
+    },
+    "visible": [
+      "asset_id",
+      "active",
+      "category"
+    ],
+    "properties": {
+      "asset_id": {
+        "type": "SINGLE_LINE_TEXT",
+        "label": "備品番号"
+      },
+      "asset_name": {
+        "type": "SINGLE_LINE_TEXT",
+        "label": "備品名"
+      },
+      "active": {
+        "type": "DROP_DOWN",
+        "label": "利用状況"
+      },
+      "category": {
+        "type": "DROP_DOWN",
+        "label": "種類"
+      },
+      "shelf": {
+        "type": "SINGLE_LINE_TEXT",
+        "label": "保管場所"
+      },
+      "owner": {
+        "type": "USER_SELECT",
+        "label": "管理担当"
+      },
+      "dept": {
+        "type": "ORGANIZATION_SELECT",
+        "label": "管理部署"
+      },
+      "loans": {
+        "type": "REFERENCE_TABLE",
+        "label": "貸出履歴"
+      },
+      "memo": {
+        "type": "MULTI_LINE_TEXT",
+        "label": "備考"
+      }
+    }
+  },
+  {
+    "mode": "new",
+    "profile": "request",
+    "sections": {
+      "identity": [
+        [
+          "subject",
+          "request_no"
+        ]
+      ],
+      "people": [
+        [
+          "applicant",
+          "team"
+        ]
+      ],
+      "details": [
+        [
+          "leave_type",
+          "start_date",
+          "end_date"
+        ],
+        [
+          "handoff"
+        ]
+      ],
+      "review": [
+        [
+          "approver"
+        ],
+        [
+          "feedback"
+        ]
+      ]
+    },
+    "beforeRow": {
+      "feedback": "差し戻す場合は、直してほしい箇所を記入します。"
+    },
+    "visible": [
+      "applicant",
+      "approver",
+      "feedback"
+    ],
+    "properties": {
+      "subject": {
+        "type": "SINGLE_LINE_TEXT",
+        "label": "件名"
+      },
+      "request_no": {
+        "type": "SINGLE_LINE_TEXT",
+        "label": "申請番号"
+      },
+      "applicant": {
+        "type": "USER_SELECT",
+        "label": "申請者"
+      },
+      "team": {
+        "type": "ORGANIZATION_SELECT",
+        "label": "所属"
+      },
+      "leave_type": {
+        "type": "DROP_DOWN",
+        "label": "休暇区分"
+      },
+      "start_date": {
+        "type": "DATE",
+        "label": "開始日"
+      },
+      "end_date": {
+        "type": "DATE",
+        "label": "終了日"
+      },
+      "handoff": {
+        "type": "MULTI_LINE_TEXT",
+        "label": "引き継ぎ事項"
+      },
+      "approver": {
+        "type": "USER_SELECT",
+        "label": "承認者"
+      },
+      "feedback": {
+        "type": "MULTI_LINE_TEXT",
+        "label": "差し戻し理由"
+      }
+    }
+  },
+  {
+    "mode": "new",
+    "profile": "history",
+    "sections": {
+      "identity": [
+        [
+          "loan_state",
+          "legacy_no"
+        ],
+        [
+          "asset_id",
+          "asset_name",
+          "category"
+        ]
+      ],
+      "people": [
+        [
+          "borrower",
+          "borrower_name",
+          "team"
+        ]
+      ],
+      "review": [
+        [
+          "approver",
+          "approval"
+        ],
+        [
+          "approval_check"
+        ]
+      ],
+      "activity": [
+        [
+          "loan_date",
+          "due",
+          "returned"
+        ],
+        [
+          "dup_check"
+        ],
+        [
+          "staff",
+          "staff_name"
+        ]
+      ],
+      "notes": [
+        [
+          "memo"
+        ]
+      ]
+    },
+    "titles": {
+      "activity": "貸出・返却情報"
+    },
+    "beforeRow": {
+      "borrower": "未登録の方だけ、利用者名を入力します。",
+      "approver": "パソコンは部長承認が必要です。未承認のまま渡さないでください。",
+      "loan_date": "パソコンは今回の備品と利用者への部長承認を確認し、「貸出中」で保存後、警告がない場合だけ渡します。重複時は登録を保留します。"
+    },
+    "visible": [
+      "loan_state",
+      "approver",
+      "approval",
+      "due",
+      "returned",
+      "dup_check",
+      "approval_check"
+    ],
+    "properties": {
+      "loan_state": {
+        "type": "DROP_DOWN",
+        "label": "状態"
+      },
+      "legacy_no": {
+        "type": "SINGLE_LINE_TEXT",
+        "label": "貸出番号（旧台帳）"
+      },
+      "asset_id": {
+        "type": "SINGLE_LINE_TEXT",
+        "label": "備品番号"
+      },
+      "asset_name": {
+        "type": "SINGLE_LINE_TEXT",
+        "label": "備品名"
+      },
+      "category": {
+        "type": "SINGLE_LINE_TEXT",
+        "label": "種類"
+      },
+      "borrower": {
+        "type": "USER_SELECT",
+        "label": "利用者"
+      },
+      "borrower_name": {
+        "type": "SINGLE_LINE_TEXT",
+        "label": "利用者名（未登録の方）"
+      },
+      "team": {
+        "type": "ORGANIZATION_SELECT",
+        "label": "部署"
+      },
+      "approver": {
+        "type": "USER_SELECT",
+        "label": "承認者（部長）"
+      },
+      "approval": {
+        "type": "DROP_DOWN",
+        "label": "部長の承認（パソコンのみ）"
+      },
+      "loan_date": {
+        "type": "DATE",
+        "label": "貸出日"
+      },
+      "due": {
+        "type": "DATE",
+        "label": "返却予定日"
+      },
+      "returned": {
+        "type": "DATE",
+        "label": "返却日"
+      },
+      "staff": {
+        "type": "USER_SELECT",
+        "label": "受付担当"
+      },
+      "staff_name": {
+        "type": "SINGLE_LINE_TEXT",
+        "label": "受付担当名（未登録の方）"
+      },
+      "memo": {
+        "type": "MULTI_LINE_TEXT",
+        "label": "備考"
+      },
+      "dup_check": {
+        "type": "SINGLE_LINE_TEXT",
+        "label": "貸出中チェック（自動）"
+      },
+      "approval_check": {
+        "type": "SINGLE_LINE_TEXT",
+        "label": "承認チェック（自動）"
+      }
+    }
+  },
+  {
+    "mode": "new",
+    "profile": "case",
+    "sections": {
+      "identity": [
+        [
+          "title",
+          "progress",
+          "ticket"
+        ]
+      ],
+      "next": [
+        [
+          "owner",
+          "due"
+        ],
+        [
+          "next"
+        ]
+      ],
+      "people": [
+        [
+          "client",
+          "contact"
+        ]
+      ],
+      "details": [
+        [
+          "description"
+        ]
+      ],
+      "activity": [
+        [
+          "actions"
+        ]
+      ],
+      "result": [
+        [
+          "outcome"
+        ]
+      ]
+    },
+    "visible": [
+      "progress",
+      "owner",
+      "due",
+      "next"
+    ],
+    "properties": {
+      "title": {
+        "type": "SINGLE_LINE_TEXT",
+        "label": "件名"
+      },
+      "progress": {
+        "type": "DROP_DOWN",
+        "label": "対応状況"
+      },
+      "ticket": {
+        "type": "SINGLE_LINE_TEXT",
+        "label": "受付番号"
+      },
+      "owner": {
+        "type": "USER_SELECT",
+        "label": "担当者"
+      },
+      "due": {
+        "type": "DATE",
+        "label": "回答期限"
+      },
+      "next": {
+        "type": "MULTI_LINE_TEXT",
+        "label": "次の対応"
+      },
+      "client": {
+        "type": "SINGLE_LINE_TEXT",
+        "label": "依頼元"
+      },
+      "contact": {
+        "type": "SINGLE_LINE_TEXT",
+        "label": "先方窓口"
+      },
+      "description": {
+        "type": "MULTI_LINE_TEXT",
+        "label": "依頼内容"
+      },
+      "actions": {
+        "type": "SUBTABLE",
+        "label": "対応履歴",
+        "fields": {
+          "acted_at": {
+            "type": "DATE",
+            "label": "対応日"
+          },
+          "summary": {
+            "type": "SINGLE_LINE_TEXT",
+            "label": "記録"
+          }
+        }
+      },
+      "outcome": {
+        "type": "MULTI_LINE_TEXT",
+        "label": "回答・完了条件"
+      }
+    }
+  }
+]

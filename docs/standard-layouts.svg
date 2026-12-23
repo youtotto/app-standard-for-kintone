@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1360 540" width="1360" height="540" role="img" aria-labelledby="title desc" lang="ja">
+  <title id="title">同じ備品を扱う二つのアプリの標準レイアウト例</title>
+  <desc id="desc">マスタの備品台帳は備品番号・備品名・利用状況から、履歴管理の貸出記録は状態・貸出番号から始める。両方とも番号付き見出し、罫線、入力の直前に置く案内を使う。配布版の配置例をもとに作成した模式図。</desc>
+  <style>
+    text {font-family: "Noto Sans JP","Yu Gothic",Meiryo,sans-serif; fill: #213950; font-size: 21px}
+    .app {font-weight:700;font-size:31px}
+    .kind {font-size:22px;fill:#11675e;font-weight:700}
+    .sec {font-size:23px;fill:#163e66;font-weight:700}
+    .num {font-size:21px;fill:#175d9b;font-weight:700;text-anchor:middle}
+    .caption {font-size:19px;fill:#455565}
+    .value {font-size:22px}
+    .field {fill:#f6f8fa;stroke:#c8d4db;stroke-width:1.5}
+    .rule {stroke:#b9c8d3;stroke-width:2}
+  </style>
+  <rect width="1360" height="540" fill="#edf2f5" rx="16"/>
+  <g transform="translate(14,14)">
+    <rect width="658" height="512" fill="#fff" rx="10"/>
+    <text class="app" x="26" y="53">備品台帳</text>
+    <text class="kind" x="630" y="51" text-anchor="end">マスタ　備品ごとに1件</text>
+    <path d="M0 78H658" class="rule"/>
+    <rect x="27" y="104" width="46" height="32" fill="#cfe3f8"/>
+    <text class="num" x="50" y="128">01</text>
+    <text class="sec" x="86" y="128">基本情報</text>
+    <path d="M199 120H630" class="rule"/>
+    <text x="27" y="172">備品番号</text>
+    <text x="233" y="172">備品名</text>
+    <text x="439" y="172">利用状況</text>
+    <g class="field"><rect x="27" y="185" width="191" height="45"/><rect x="233" y="185" width="191" height="45"/><rect x="439" y="185" width="191" height="45"/></g>
+    <text class="value" x="39" y="216">PC-03</text>
+    <text class="value" x="245" y="216">ノートPC</text>
+    <text class="value" x="451" y="216">使用可</text>
+    <rect x="27" y="266" width="46" height="32" fill="#cfe3f8"/>
+    <text class="num" x="50" y="290">02</text>
+    <text class="sec" x="86" y="290">分類と属性</text>
+    <path d="M220 282H630" class="rule"/>
+    <text class="caption" x="27" y="333">種類を変える前に、貸出側の承認条件を確認してください。</text>
+    <text x="27" y="378">種類</text><text x="337" y="378">保管場所</text>
+    <g class="field"><rect x="27" y="391" width="293" height="45"/><rect x="337" y="391" width="293" height="45"/></g>
+    <text class="value" x="39" y="422">パソコン</text><text class="value" x="349" y="422">備品棚 A</text>
+    <text class="caption" x="27" y="484">続き　担当と連絡先、利用先と履歴、補足資料</text>
+  </g>
+  <g transform="translate(688,14)">
+    <rect width="658" height="512" fill="#fff" rx="10"/>
+    <text class="app" x="26" y="53">貸出記録</text>
+    <text class="kind" x="630" y="51" text-anchor="end">履歴管理　貸すたびに1件</text>
+    <path d="M0 78H658" class="rule"/>
+    <rect x="27" y="104" width="46" height="32" fill="#cfe3f8"/>
+    <text class="num" x="50" y="128">01</text>
+    <text class="sec" x="86" y="128">基本情報</text>
+    <path d="M199 120H630" class="rule"/>
+    <text x="27" y="172">状態</text><text x="337" y="172">貸出番号（旧台帳）</text>
+    <g class="field"><rect x="27" y="185" width="293" height="45"/><rect x="337" y="185" width="293" height="45"/></g>
+    <text class="value" x="39" y="216">返却済み</text><text class="value" x="349" y="216">L-012</text>
+    <text x="27" y="262">備品番号</text><text x="233" y="262">備品名</text><text x="439" y="262">種類</text>
+    <g class="field"><rect x="27" y="275" width="191" height="45"/><rect x="233" y="275" width="191" height="45"/><rect x="439" y="275" width="191" height="45"/></g>
+    <text class="value" x="39" y="306">PC-03</text><text class="value" x="245" y="306">ノートPC</text><text class="value" x="451" y="306">パソコン</text>
+    <rect x="27" y="351" width="46" height="32" fill="#cfe3f8"/>
+    <text class="num" x="50" y="375">02</text>
+    <text class="sec" x="86" y="375">利用者情報</text>
+    <path d="M220 367H630" class="rule"/>
+    <text class="caption" x="27" y="418">未登録の方だけ、利用者名を入力します。</text>
+    <text class="caption" x="27" y="484">続き　利用者の入力欄、承認情報、貸出・返却情報、備考</text>
+  </g>
+</svg>

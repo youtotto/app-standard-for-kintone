@@ -1,0 +1,3 @@
+* text=auto eol=lf
+kintone-chat-agent/** -text
+*.xlsx binary

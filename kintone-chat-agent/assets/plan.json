@@ -1,0 +1,3626 @@
+[
+  {
+    "token": "@business",
+    "name": "業務管理",
+    "number": "biz_no",
+    "numberLabel": "業務番号",
+    "title": "biz_name",
+    "description": "改善履歴で変更重要度と判断の扱いを確認できます。業務手順は変更があった部分だけ更新します。手入力時は「管理用ID」に未使用のIDを入力してください。",
+    "properties": {
+      "biz_name": {
+        "code": "biz_name",
+        "label": "業務名",
+        "type": "SINGLE_LINE_TEXT",
+        "required": true
+      },
+      "biz_state": {
+        "code": "biz_state",
+        "label": "状態",
+        "type": "DROP_DOWN",
+        "options": {
+          "検討中": {
+            "label": "検討中",
+            "index": 0
+          },
+          "検証中": {
+            "label": "検証中",
+            "index": 1
+          },
+          "運用中": {
+            "label": "運用中",
+            "index": 2
+          },
+          "改修中": {
+            "label": "改修中",
+            "index": 3
+          },
+          "終了": {
+            "label": "終了",
+            "index": 4
+          }
+        },
+        "required": true,
+        "defaultValue": "検証中"
+      },
+      "biz_team": {
+        "code": "biz_team",
+        "label": "担当部署",
+        "type": "ORGANIZATION_SELECT"
+      },
+      "biz_owner": {
+        "code": "biz_owner",
+        "label": "業務責任者",
+        "type": "USER_SELECT"
+      },
+      "biz_purpose": {
+        "code": "biz_purpose",
+        "label": "目的・対象者",
+        "type": "MULTI_LINE_TEXT",
+        "required": true
+      },
+      "biz_flow": {
+        "code": "biz_flow",
+        "label": "現在の業務手順",
+        "type": "RICH_TEXT"
+      },
+      "biz_files": {
+        "code": "biz_files",
+        "label": "手順書・業務フロー図",
+        "type": "FILE"
+      },
+      "rule_status": {
+        "code": "rule_status",
+        "label": "運用ルールの確認",
+        "type": "DROP_DOWN",
+        "options": {
+          "要確認": {
+            "label": "要確認",
+            "index": "0"
+          },
+          "社内確認済み": {
+            "label": "社内確認済み",
+            "index": "1"
+          },
+          "見直し中": {
+            "label": "見直し中",
+            "index": "2"
+          }
+        },
+        "defaultValue": "要確認"
+      },
+      "biz_checked": {
+        "code": "biz_checked",
+        "label": "最終確認日",
+        "type": "DATE"
+      },
+      "rule_current": {
+        "code": "rule_current",
+        "label": "担当者がすること",
+        "type": "MULTI_LINE_TEXT"
+      },
+      "rule_exception": {
+        "code": "rule_exception",
+        "label": "止める条件と再開方法",
+        "type": "MULTI_LINE_TEXT"
+      },
+      "rule_pending": {
+        "code": "rule_pending",
+        "label": "未決事項と相談先",
+        "type": "MULTI_LINE_TEXT"
+      },
+      "biz_reference": {
+        "code": "biz_reference",
+        "label": "手順と資料",
+        "type": "GROUP",
+        "openGroup": false
+      },
+      "biz_log": {
+        "code": "biz_log",
+        "label": "改善履歴",
+        "type": "GROUP",
+        "openGroup": false
+      },
+      "reference_url": {
+        "code": "reference_url",
+        "label": "参考資料のURL",
+        "type": "LINK",
+        "protocol": "WEB"
+      },
+      "biz_key": {
+        "type": "SINGLE_LINE_TEXT",
+        "code": "biz_key",
+        "label": "業務ID（固定）",
+        "unique": true,
+        "maxLength": "40",
+        "required": true
+      },
+      "id_group": {
+        "type": "GROUP",
+        "code": "id_group",
+        "label": "管理用ID",
+        "openGroup": false
+      },
+      "biz_path": {
+        "type": "RICH_TEXT",
+        "code": "biz_path",
+        "label": "業務の流れ（概要）"
+      },
+      "biz_instructions": {
+        "code": "biz_instructions",
+        "label": "担当者がすること・未決事項",
+        "type": "GROUP",
+        "openGroup": false
+      }
+    },
+    "refs": {
+      "biz_apps": {
+        "type": "REFERENCE_TABLE",
+        "code": "biz_apps",
+        "label": "この業務を主に使うアプリ",
+        "referenceTable": {
+          "relatedApp": {
+            "app": "@application"
+          },
+          "condition": {
+            "field": "biz_key",
+            "relatedField": "main_biz"
+          },
+          "displayFields": [
+            "app_name",
+            "app_state",
+            "app_url",
+            "app_owner"
+          ],
+          "sort": "app_name asc",
+          "size": "30",
+          "filterCond": ""
+        }
+      },
+      "biz_changes": {
+        "type": "REFERENCE_TABLE",
+        "code": "biz_changes",
+        "label": "業務の改善履歴",
+        "referenceTable": {
+          "relatedApp": {
+            "app": "@change"
+          },
+          "condition": {
+            "field": "biz_key",
+            "relatedField": "main_biz"
+          },
+          "displayFields": [
+            "change_title",
+            "risk_level",
+            "change_state",
+            "decision_route",
+            "readiness",
+            "human_question",
+            "completed_on"
+          ],
+          "sort": "change_no desc",
+          "size": "30",
+          "filterCond": "sharing not in (\"社内限定\")"
+        }
+      }
+    },
+    "layout": [
+      {
+        "type": "ROW",
+        "fields": [
+          {
+            "type": "LABEL",
+            "label": "<div><span style=\"background-color: #d3e8d2;\"><font color=\"#206749\" size=\"3\"><b> 01 </b></font></span>&nbsp;&nbsp;<font color=\"#184738\" size=\"4\"><b>業務の流れ</b></font></div>",
+            "size": {
+              "width": "190"
+            }
+          },
+          {
+            "type": "HR",
+            "size": {
+              "width": "730"
+            }
+          }
+        ]
+      },
+      {
+        "type": "ROW",
+        "fields": [
+          {
+            "code": "biz_name",
+            "type": "SINGLE_LINE_TEXT",
+            "size": {
+              "width": "520"
+            }
+          },
+          {
+            "code": "biz_state",
+            "type": "DROP_DOWN",
+            "size": {
+              "width": "220"
+            }
+          },
+          {
+            "code": "biz_no",
+            "type": "RECORD_NUMBER",
+            "size": {
+              "width": "180"
+            }
+          }
+        ]
+      },
+      {
+        "type": "ROW",
+        "fields": [
+          {
+            "code": "rule_status",
+            "type": "DROP_DOWN",
+            "size": {
+              "width": "300"
+            }
+          },
+          {
+            "code": "biz_checked",
+            "type": "DATE",
+            "size": {
+              "width": "218"
+            }
+          },
+          {
+            "type": "LABEL",
+            "label": "<div><span style=\"background-color: #ffebc6;\"><font color=\"#8c460d\" size=\"3\"><b> 確認 </b></font></span>　<font color=\"#774018\" size=\"2\">未確認のルールは責任者へ。</font></div>",
+            "size": {
+              "width": "402"
+            }
+          }
+        ]
+      },
+      {
+        "type": "ROW",
+        "fields": [
+          {
+            "code": "biz_path",
+            "type": "RICH_TEXT",
+            "size": {
+              "width": "920",
+              "innerHeight": "120"
+            }
+          }
+        ]
+      },
+      {
+        "type": "ROW",
+        "fields": [
+          {
+            "code": "rule_exception",
+            "type": "MULTI_LINE_TEXT",
+            "size": {
+              "width": "920",
+              "innerHeight": "70"
+            }
+          }
+        ]
+      },
+      {
+        "type": "GROUP",
+        "code": "biz_instructions",
+        "layout": [
+          {
+            "type": "ROW",
+            "fields": [
+              {
+                "code": "rule_current",
+                "type": "MULTI_LINE_TEXT",
+                "size": {
+                  "width": "920",
+                  "innerHeight": "90"
+                }
+              }
+            ]
+          },
+          {
+            "type": "ROW",
+            "fields": [
+              {
+                "code": "rule_pending",
+                "type": "MULTI_LINE_TEXT",
+                "size": {
+                  "width": "920",
+                  "innerHeight": "75"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "ROW",
+        "fields": [
+          {
+            "type": "SPACER",
+            "elementId": "section_gap_02",
+            "size": {
+              "width": "920",
+              "height": "8"
+            }
+          }
+        ]
+      },
+      {
+        "type": "ROW",
+        "fields": [
+          {
+            "type": "LABEL",
+            "label": "<div><span style=\"background-color: #d3e8d2;\"><font color=\"#206749\" size=\"3\"><b> 02 </b></font></span>&nbsp;&nbsp;<font color=\"#184738\" size=\"4\"><b>利用アプリと履歴</b></font></div>",
+            "size": {
+              "width": "244"
+            }
+          },
+          {
+            "type": "HR",
+            "size": {
+              "width": "676"
+            }
+          }
+        ]
+      },
+      {
+        "type": "ROW",
+        "fields": [
+          {
+            "type": "LABEL",
+            "label": "<div><font color=\"#455565\" size=\"2\">他の業務でも使うアプリは「共用アプリ」から確認できます。</font></div>",
+            "size": {
+              "width": "920"
+            }
+          }
+        ]
+      },
+      {
+        "type": "ROW",
+        "fields": [
+          {
+            "code": "biz_apps",
+            "type": "REFERENCE_TABLE"
+          }
+        ]
+      },
+      {
+        "code": "biz_log",
+        "type": "GROUP",
+        "layout": [
+          {
+            "type": "ROW",
+            "fields": [
+              {
+                "code": "biz_changes",
+                "type": "REFERENCE_TABLE"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "ROW",
+        "fields": [
+          {
+            "type": "SPACER",
+            "elementId": "section_gap_03",
+            "size": {
+              "width": "920",
+              "height": "8"
+            }
+          }
+        ]
+      },
+      {
+        "type": "ROW",
+        "fields": [
+          {
+            "type": "LABEL",
+            "label": "<div><span style=\"background-color: #d3e8d2;\"><font color=\"#206749\" size=\"3\"><b> 03 </b></font></span>&nbsp;&nbsp;<font color=\"#184738\" size=\"4\"><b>担当者と資料</b></font></div>",
+            "size": {
+              "width": "208"
+            }
+          },
+          {
+            "type": "HR",
+            "size": {
+              "width": "712"
+            }
+          }
+        ]
+      },
+      {
+        "type": "ROW",
+        "fields": [
+          {
+            "code": "biz_purpose",
+            "type": "MULTI_LINE_TEXT",
+            "size": {
+              "width": "920",
+              "innerHeight": "68"
+            }
+          }
+        ]
+      },
+      {
+        "type": "ROW",
+        "fields": [
+          {
+            "code": "biz_team",
+            "type": "ORGANIZATION_SELECT",
+            "size": {
+              "width": "460"
+            }
+          },
+          {
+            "code": "biz_owner",
+            "type": "USER_SELECT",
+            "size": {
+              "width": "460"
+            }
+          }
+        ]
+      },
+      {
+        "code": "biz_reference",
+        "type": "GROUP",
+        "layout": [
+          {
+            "type": "ROW",
+            "fields": [
+              {
+                "code": "biz_flow",
+                "type": "RICH_TEXT",
+                "size": {
+                  "width": "920",
+                  "innerHeight": "180"
+                }
+              }
+            ]
+          },
+          {
+            "type": "ROW",
+            "fields": [
+              {
+                "code": "biz_files",
+                "type": "FILE",
+                "size": {
+                  "width": "920"
+                }
+              }
+            ]
+          },
+          {
+            "type": "ROW",
+            "fields": [
+              {
+                "code": "reference_url",
+                "type": "LINK",
+                "size": {
+                  "width": "920"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "ROW",
+        "fields": [
+          {
+            "type": "SPACER",
+            "elementId": "section_gap_end",
+            "size": {
+              "width": "920",
+              "height": "8"
+            }
+          }
+        ]
+      },
+      {
+        "type": "ROW",
+        "fields": [
+          {
+            "type": "HR",
+            "size": {
+              "width": "920"
+            }
+          }
+        ]
+      },
+      {
+        "code": "id_group",
+        "type": "GROUP",
+        "layout": [
+          {
+            "type": "ROW",
+            "fields": [
+              {
+                "code": "biz_key",
+                "type": "SINGLE_LINE_TEXT",
+                "size": {
+                  "width": "360"
+                }
+              }
+            ]
+          },
+          {
+            "type": "ROW",
+            "fields": [
+              {
+                "type": "LABEL",
+                "label": "<div><font color=\"#206749\" size=\"3\"><b>▎移行用の固定ID</b></font>　<font color=\"#455565\" size=\"2\">新規登録時のみ発行します。移行・更新時は同じIDを使います。</font></div>",
+                "size": {
+                  "width": "920"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "views": {
+      "業務一覧": {
+        "name": "業務一覧",
+        "type": "LIST",
+        "index": "0",
+        "fields": [
+          "biz_name",
+          "biz_state",
+          "biz_owner",
+          "rule_status",
+          "biz_checked"
+        ],
+        "filterCond": "",
+        "sort": "biz_name asc"
+      },
+      "運用ルールの確認": {
+        "name": "運用ルールの確認",
+        "type": "LIST",
+        "index": "2",
+        "fields": [
+          "biz_name",
+          "rule_status",
+          "rule_pending",
+          "biz_owner",
+          "biz_checked"
+        ],
+        "filterCond": "",
+        "sort": "更新日時 desc"
+      },
+      "確認日が未登録": {
+        "name": "確認日が未登録",
+        "type": "LIST",
+        "index": "3",
+        "fields": [
+          "biz_name",
+          "biz_owner",
+          "rule_status",
+          "rule_pending"
+        ],
+        "filterCond": "biz_checked = \"\"",
+        "sort": "更新日時 desc"
+      },
+      "引き渡し用｜確認済みの業務": {
+        "name": "引き渡し用｜確認済みの業務",
+        "type": "LIST",
+        "index": "4",
+        "fields": [
+          "biz_name",
+          "biz_purpose",
+          "rule_current",
+          "rule_exception",
+          "biz_checked"
+        ],
+        "filterCond": "rule_status in (\"社内確認済み\") and biz_checked != \"\"",
+        "sort": "biz_name asc"
+      },
+      "業務の流れ": {
+        "name": "業務の流れ",
+        "type": "LIST",
+        "fields": [
+          "biz_name",
+          "biz_state",
+          "biz_path",
+          "biz_owner",
+          "rule_status"
+        ],
+        "filterCond": "",
+        "sort": "biz_name asc",
+        "index": "1"
+      }
+    },
+    "actions": {
+      "この業務のアプリを登録": {
+        "name": "この業務のアプリを登録",
+        "index": "0",
+        "destApp": {
+          "app": "@application"
+        },
+        "mappings": [
+          {
+            "srcType": "FIELD",
+            "srcField": "biz_key",
+            "destField": "main_biz"
+          }
+        ],
+        "entities": [
+          {
+            "type": "GROUP",
+            "code": "everyone"
+          }
+        ],
+        "filterCond": ""
+      },
+      "この業務の改善を提案": {
+        "name": "この業務の改善を提案",
+        "index": "1",
+        "destApp": {
+          "app": "@change"
+        },
+        "mappings": [
+          {
+            "srcType": "FIELD",
+            "srcField": "biz_key",
+            "destField": "main_biz"
+          }
+        ],
+        "entities": [
+          {
+            "type": "GROUP",
+            "code": "everyone"
+          }
+        ],
+        "filterCond": ""
+      }
+    },
+    "enableDuplicateRecord": false
+  },
+  {
+    "token": "@application",
+    "name": "アプリ管理",
+    "number": "app_no",
+    "numberLabel": "台帳番号",
+    "title": "app_name",
+    "description": "改善履歴の「継承」は元の判断が及ぶ範囲だけです。実際の設定と連携先を確認してください。手入力時は「管理用ID」に未使用のIDを入力してください。",
+    "properties": {
+      "app_name": {
+        "code": "app_name",
+        "label": "アプリ名",
+        "type": "SINGLE_LINE_TEXT",
+        "required": true
+      },
+      "app_state": {
+        "code": "app_state",
+        "label": "利用状況",
+        "type": "DROP_DOWN",
+        "options": {
+          "構築中": {
+            "label": "構築中",
+            "index": 0
+          },
+          "運用中": {
+            "label": "運用中",
+            "index": 1
+          },
+          "改修中": {
+            "label": "改修中",
+            "index": 2
+          },
+          "停止": {
+            "label": "停止",
+            "index": 3
+          }
+        },
+        "required": true,
+        "defaultValue": "構築中"
+      },
+      "kintone_id": {
+        "code": "kintone_id",
+        "label": "App ID",
+        "type": "NUMBER",
+        "unique": true,
+        "minValue": "1",
+        "digit": false
+      },
+      "app_url": {
+        "code": "app_url",
+        "label": "アプリを開く",
+        "type": "LINK",
+        "protocol": "WEB"
+      },
+      "app_owner": {
+        "code": "app_owner",
+        "label": "管理担当者",
+        "type": "USER_SELECT"
+      },
+      "app_guide": {
+        "code": "app_guide",
+        "label": "役割・使い方",
+        "type": "RICH_TEXT"
+      },
+      "app_files": {
+        "code": "app_files",
+        "label": "操作ガイド・仕様書",
+        "type": "FILE"
+      },
+      "app_features": {
+        "code": "app_features",
+        "label": "利用機能",
+        "type": "CHECK_BOX",
+        "options": {
+          "JavaScript": {
+            "label": "JavaScript",
+            "index": 0
+          },
+          "CSS": {
+            "label": "CSS",
+            "index": 1
+          },
+          "プラグイン": {
+            "label": "プラグイン",
+            "index": 2
+          },
+          "外部連携": {
+            "label": "外部連携",
+            "index": 3
+          },
+          "プロセス管理": {
+            "label": "プロセス管理",
+            "index": 4
+          },
+          "モバイル対応": {
+            "label": "モバイル対応",
+            "index": 5
+          }
+        }
+      },
+      "app_impact": {
+        "code": "app_impact",
+        "label": "変更前に確認すること",
+        "type": "MULTI_LINE_TEXT",
+        "required": false
+      },
+      "maintenance": {
+        "code": "maintenance",
+        "label": "現行仕様と資料",
+        "type": "GROUP",
+        "openGroup": false
+      },
+      "guide_status": {
+        "code": "guide_status",
+        "label": "改修ガイドの確認",
+        "type": "DROP_DOWN",
+        "options": {
+          "案": {
+            "label": "案",
+            "index": "0"
+          },
+          "社内確認済み": {
+            "label": "社内確認済み",
+            "index": "1"
+          },
+          "見直し中": {
+            "label": "見直し中",
+            "index": "2"
+          }
+        },
+        "defaultValue": "案"
+      },
+      "app_checked": {
+        "code": "app_checked",
+        "label": "最終確認日",
+        "type": "DATE"
+      },
+      "guide_safe": {
+        "code": "guide_safe",
+        "label": "社内で対応できる範囲",
+        "type": "MULTI_LINE_TEXT"
+      },
+      "guide_trial": {
+        "code": "guide_trial",
+        "label": "事前にテスト・合意が必要",
+        "type": "MULTI_LINE_TEXT"
+      },
+      "guide_stop": {
+        "code": "guide_stop",
+        "label": "開発者に相談する変更と影響先",
+        "type": "MULTI_LINE_TEXT"
+      },
+      "guide_test": {
+        "code": "guide_test",
+        "label": "変更前の控え・テスト方法",
+        "type": "MULTI_LINE_TEXT"
+      },
+      "guide_reset": {
+        "code": "guide_reset",
+        "label": "元に戻す手順",
+        "type": "MULTI_LINE_TEXT"
+      },
+      "guide_issue": {
+        "code": "guide_issue",
+        "label": "よくある問題と初動",
+        "type": "MULTI_LINE_TEXT"
+      },
+      "app_safety": {
+        "code": "app_safety",
+        "label": "テスト・復旧・トラブル対応",
+        "type": "GROUP",
+        "openGroup": false
+      },
+      "app_log": {
+        "code": "app_log",
+        "label": "このアプリに影響した変更履歴",
+        "type": "GROUP",
+        "openGroup": false
+      },
+      "reference_url": {
+        "code": "reference_url",
+        "label": "参考資料のURL",
+        "type": "LINK",
+        "protocol": "WEB"
+      },
+      "app_key": {
+        "type": "SINGLE_LINE_TEXT",
+        "code": "app_key",
+        "label": "アプリID（固定）",
+        "unique": true,
+        "maxLength": "40",
+        "required": true
+      },
+      "id_group": {
+        "type": "GROUP",
+        "code": "id_group",
+        "label": "管理用ID",
+        "openGroup": false
+      },
+      "main_biz": {
+        "type": "SINGLE_LINE_TEXT",
+        "code": "main_biz",
+        "label": "主な業務",
+        "lookup": {
+          "relatedApp": {
+            "app": "@business"
+          },
+          "relatedKeyField": "biz_key",
+          "fieldMappings": [
+            {
+              "field": "main_biz_name",
+              "relatedField": "biz_name"
+            }
+          ],
+          "lookupPickerFields": [
+            "biz_name",
+            "biz_team",
+            "biz_state"
+          ],
+          "sort": "biz_name asc"
+        },
+        "required": true
+      },
+      "main_biz_name": {
+        "type": "SINGLE_LINE_TEXT",
+        "code": "main_biz_name",
+        "label": "業務名"
+      },
+      "current_spec": {
+        "type": "RICH_TEXT",
+        "code": "current_spec",
+        "label": "現行仕様・連携の仕組み"
+      },
+      "also_biz": {
+        "type": "SUBTABLE",
+        "code": "also_biz",
+        "label": "ほかの利用業務",
+        "fields": {
+          "also_biz_id": {
+            "type": "SINGLE_LINE_TEXT",
+            "code": "also_biz_id",
+            "label": "業務を選択",
+            "lookup": {
+              "relatedApp": {
+                "app": "@business"
+              },
+              "relatedKeyField": "biz_key",
+              "fieldMappings": [
+                {
+                  "field": "also_biz_id_name",
+                  "relatedField": "biz_name"
+                }
+              ],
+              "lookupPickerFields": [
+                "biz_name",
+                "biz_team",
+                "biz_state"
+              ],
+              "sort": "biz_name asc"
+            }
+          },
+          "also_biz_id_name": {
+            "type": "SINGLE_LINE_TEXT",
+            "code": "also_biz_id_name",
+            "label": "業務名"
+          },
+          "relation_note": {
+            "type": "SINGLE_LINE_TEXT",
+            "code": "relation_note",
+            "label": "利用場面"
+          }
+        }
+      },
+      "app_relations": {
+        "type": "GROUP",
+        "code": "app_relations",
+        "label": "使い方",
+        "openGroup": true
+      },
+      "setting_rules": {
+        "type": "SUBTABLE",
+        "code": "setting_rules",
+        "label": "設定項目と確認方法",
+        "fields": {
+          "rule_item": {
+            "type": "SINGLE_LINE_TEXT",
+            "code": "rule_item",
+            "label": "変更したい設定"
+          },
+          "rule_level": {
+            "type": "DROP_DOWN",
+            "code": "rule_level",
+            "label": "変更可否",
+            "options": {
+              "社内対応可": {
+                "label": "社内対応可",
+                "index": "0"
+              },
+              "テスト・合意後": {
+                "label": "テスト・合意後",
+                "index": "1"
+              },
+              "開発者に相談": {
+                "label": "開発者に相談",
+                "index": "2"
+              },
+              "要確認": {
+                "label": "要確認",
+                "index": "3"
+              }
+            },
+            "defaultValue": "要確認"
+          },
+          "rule_limit": {
+            "type": "MULTI_LINE_TEXT",
+            "code": "rule_limit",
+            "label": "条件・影響する箇所"
+          },
+          "rule_check": {
+            "type": "MULTI_LINE_TEXT",
+            "code": "rule_check",
+            "label": "確認方法・中止する条件"
+          }
+        }
+      },
+      "impact_in": {
+        "type": "RICH_TEXT",
+        "code": "impact_in",
+        "label": "受け取る情報・参照元"
+      },
+      "impact_out": {
+        "type": "RICH_TEXT",
+        "code": "impact_out",
+        "label": "渡す情報・影響先"
+      },
+      "guide_summary": {
+        "type": "GROUP",
+        "code": "guide_summary",
+        "label": "変更の目安",
+        "openGroup": false
+      },
+      "integration": {
+        "code": "integration",
+        "label": "このアプリの連携先",
+        "type": "GROUP",
+        "openGroup": true
+      }
+    },
+    "refs": {
+      "app_changes": {
+        "type": "REFERENCE_TABLE",
+        "code": "app_changes",
+        "label": "改善履歴（主対象）",
+        "referenceTable": {
+          "relatedApp": {
+            "app": "@change"
+          },
+          "condition": {
+            "field": "app_key",
+            "relatedField": "main_app"
+          },
+          "displayFields": [
+            "change_title",
+            "risk_level",
+            "change_state",
+            "decision_route",
+            "readiness",
+            "human_question",
+            "completed_on"
+          ],
+          "sort": "change_no desc",
+          "size": "30",
+          "filterCond": "sharing not in (\"社内限定\")"
+        }
+      }
+    },
+    "layout": [
+      {
+        "type": "ROW",
+        "fields": [
+          {
+            "type": "LABEL",
+            "label": "<div><span style=\"background-color: #cfe3f8;\"><font color=\"#175d9b\" size=\"3\"><b> 01 </b></font></span>&nbsp;&nbsp;<font color=\"#163e66\" size=\"4\"><b>使い方と連携先</b></font></div>",
+            "size": {
+              "width": "226"
+            }
+          },
+          {
+            "type": "HR",
+            "size": {
+              "width": "694"
+            }
+          }
+        ]
+      },
+      {
+        "type": "ROW",
+        "fields": [
+          {
+            "code": "app_name",
+            "type": "SINGLE_LINE_TEXT",
+            "size": {
+              "width": "490"
+            }
+          },
+          {
+            "code": "app_state",
+            "type": "DROP_DOWN",
+            "size": {
+              "width": "235"
+            }
+          },
+          {
+            "code": "app_no",
+            "type": "RECORD_NUMBER",
+            "size": {
+              "width": "195"
+            }
+          }
+        ]
+      },
+      {
+        "type": "ROW",
+        "fields": [
+          {
+            "code": "app_url",
+            "type": "LINK",
+            "size": {
+              "width": "715"
+            }
+          },
+          {
+            "code": "kintone_id",
+            "type": "NUMBER",
+            "size": {
+              "width": "205"
+            }
+          }
+        ]
+      },
+      {
+        "code": "app_relations",
+        "type": "GROUP",
+        "layout": [
+          {
+            "type": "ROW",
+            "fields": [
+              {
+                "code": "app_guide",
+                "type": "RICH_TEXT",
+                "size": {
+                  "width": "920",
+                  "innerHeight": "72"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "GROUP",
+        "code": "integration",
+        "layout": [
+          {
+            "type": "ROW",
+            "fields": [
+              {
+                "type": "LABEL",
+                "label": "<div><font color=\"#455565\" size=\"2\">相手のアプリ名から連携先の管理記録を開けます。</font></div>",
+                "size": {
+                  "width": "920"
+                }
+              }
+            ]
+          },
+          {
+            "type": "ROW",
+            "fields": [
+              {
+                "code": "impact_in",
+                "type": "RICH_TEXT",
+                "size": {
+                  "width": "460",
+                  "innerHeight": "84"
+                }
+              },
+              {
+                "code": "impact_out",
+                "type": "RICH_TEXT",
+                "size": {
+                  "width": "460",
+                  "innerHeight": "84"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "ROW",
+        "fields": [
+          {
+            "code": "app_impact",
+            "type": "MULTI_LINE_TEXT",
+            "size": {
+              "width": "920",
+              "innerHeight": "64"
+            }
+          }
+        ]
+      },
+      {
+        "type": "ROW",
+        "fields": [
+          {
+            "type": "SPACER",
+            "elementId": "section_gap_02",
+            "size": {
+              "width": "920",
+              "height": "8"
+            }
+          }
+        ]
+      },
+      {
+        "type": "ROW",
+        "fields": [
+          {
+            "type": "LABEL",
+            "label": "<div><span style=\"background-color: #cfe3f8;\"><font color=\"#175d9b\" size=\"3\"><b> 02 </b></font></span>&nbsp;&nbsp;<font color=\"#163e66\" size=\"4\"><b>変更前の確認</b></font></div>",
+            "size": {
+              "width": "208"
+            }
+          },
+          {
+            "type": "HR",
+            "size": {
+              "width": "712"
+            }
+          }
+        ]
+      },
+      {
+        "type": "ROW",
+        "fields": [
+          {
+            "code": "guide_status",
+            "type": "DROP_DOWN",
+            "size": {
+              "width": "300"
+            }
+          },
+          {
+            "code": "app_checked",
+            "type": "DATE",
+            "size": {
+              "width": "218"
+            }
+          },
+          {
+            "type": "LABEL",
+            "label": "<div><span style=\"background-color: #ffebc6;\"><font color=\"#8c460d\" size=\"3\"><b> 確認 </b></font></span>　<font color=\"#774018\" size=\"2\">未確認の変更は管理担当者に相談してください。</font></div>",
+            "size": {
+              "width": "402"
+            }
+          }
+        ]
+      },
+      {
+        "code": "guide_summary",
+        "type": "GROUP",
+        "layout": [
+          {
+            "type": "ROW",
+            "fields": [
+              {
+                "code": "guide_safe",
+                "type": "MULTI_LINE_TEXT",
+                "size": {
+                  "width": "306",
+                  "innerHeight": "98"
+                }
+              },
+              {
+                "code": "guide_trial",
+                "type": "MULTI_LINE_TEXT",
+                "size": {
+                  "width": "306",
+                  "innerHeight": "98"
+                }
+              },
+              {
+                "code": "guide_stop",
+                "type": "MULTI_LINE_TEXT",
+                "size": {
+                  "width": "306",
+                  "innerHeight": "98"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "ROW",
+        "fields": [
+          {
+            "code": "main_biz",
+            "type": "SINGLE_LINE_TEXT",
+            "size": {
+              "width": "270"
+            }
+          },
+          {
+            "code": "main_biz_name",
+            "type": "SINGLE_LINE_TEXT",
+            "size": {
+              "width": "306"
+            }
+          },
+          {
+            "code": "app_owner",
+            "type": "USER_SELECT",
+            "size": {
+              "width": "344"
+            }
+          }
+        ]
+      },
+      {
+        "code": "maintenance",
+        "type": "GROUP",
+        "layout": [
+          {
+            "type": "ROW",
+            "fields": [
+              {
+                "code": "current_spec",
+                "type": "RICH_TEXT",
+                "size": {
+                  "width": "920",
+                  "innerHeight": "220"
+                }
+              }
+            ]
+          },
+          {
+            "type": "ROW",
+            "fields": [
+              {
+                "code": "app_features",
+                "type": "CHECK_BOX",
+                "size": {
+                  "width": "920"
+                }
+              }
+            ]
+          },
+          {
+            "type": "ROW",
+            "fields": [
+              {
+                "code": "reference_url",
+                "type": "LINK",
+                "size": {
+                  "width": "920"
+                }
+              }
+            ]
+          },
+          {
+            "type": "ROW",
+            "fields": [
+              {
+                "code": "app_files",
+                "type": "FILE",
+                "size": {
+                  "width": "920"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "code": "app_safety",
+        "type": "GROUP",
+        "layout": [
+          {
+            "type": "ROW",
+            "fields": [
+              {
+                "code": "guide_test",
+                "type": "MULTI_LINE_TEXT",
+                "size": {
+                  "width": "920",
+                  "innerHeight": "95"
+                }
+              }
+            ]
+          },
+          {
+            "type": "ROW",
+            "fields": [
+              {
+                "code": "guide_reset",
+                "type": "MULTI_LINE_TEXT",
+                "size": {
+                  "width": "920",
+                  "innerHeight": "95"
+                }
+              }
+            ]
+          },
+          {
+            "type": "ROW",
+            "fields": [
+              {
+                "code": "guide_issue",
+                "type": "MULTI_LINE_TEXT",
+                "size": {
+                  "width": "920",
+                  "innerHeight": "90"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "code": "app_log",
+        "type": "GROUP",
+        "layout": [
+          {
+            "type": "ROW",
+            "fields": [
+              {
+                "type": "LABEL",
+                "label": "<div><font color=\"#175d9b\" size=\"3\"><b>▎対象ごとの履歴</b></font>　<font color=\"#455565\" size=\"2\">ほかの対象は「複数アプリの対応」一覧でも確認できます。</font></div>",
+                "size": {
+                  "width": "920"
+                }
+              }
+            ]
+          },
+          {
+            "type": "ROW",
+            "fields": [
+              {
+                "code": "app_changes",
+                "type": "REFERENCE_TABLE"
+              }
+            ]
+          },
+          {
+            "type": "ROW",
+            "fields": [
+              {
+                "type": "SPACER",
+                "elementId": "cross_refs",
+                "size": {
+                  "width": "920",
+                  "height": "40"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "ROW",
+        "fields": [
+          {
+            "type": "SPACER",
+            "elementId": "section_gap_05",
+            "size": {
+              "width": "920",
+              "height": "8"
+            }
+          }
+        ]
+      },
+      {
+        "type": "ROW",
+        "fields": [
+          {
+            "type": "LABEL",
+            "label": "<div><span style=\"background-color: #cfe3f8;\"><font color=\"#175d9b\" size=\"3\"><b> 03 </b></font></span>&nbsp;&nbsp;<font color=\"#163e66\" size=\"4\"><b>共用業務と設定別の判断</b></font></div>",
+            "size": {
+              "width": "298"
+            }
+          },
+          {
+            "type": "HR",
+            "size": {
+              "width": "622"
+            }
+          }
+        ]
+      },
+      {
+        "code": "also_biz",
+        "type": "SUBTABLE",
+        "fields": [
+          {
+            "type": "SINGLE_LINE_TEXT",
+            "code": "also_biz_id",
+            "size": {
+              "width": "260"
+            }
+          },
+          {
+            "type": "SINGLE_LINE_TEXT",
+            "code": "also_biz_id_name",
+            "size": {
+              "width": "260"
+            }
+          },
+          {
+            "type": "SINGLE_LINE_TEXT",
+            "code": "relation_note",
+            "size": {
+              "width": "325"
+            }
+          }
+        ]
+      },
+      {
+        "type": "ROW",
+        "fields": [
+          {
+            "type": "LABEL",
+            "label": "<div><font color=\"#455565\" size=\"2\">表にない変更は「このアプリの改善を提案」から相談してください。</font></div>",
+            "size": {
+              "width": "920"
+            }
+          }
+        ]
+      },
+      {
+        "code": "setting_rules",
+        "type": "SUBTABLE",
+        "fields": [
+          {
+            "type": "SINGLE_LINE_TEXT",
+            "code": "rule_item",
+            "size": {
+              "width": "176"
+            }
+          },
+          {
+            "type": "DROP_DOWN",
+            "code": "rule_level",
+            "size": {
+              "width": "152"
+            }
+          },
+          {
+            "type": "MULTI_LINE_TEXT",
+            "code": "rule_limit",
+            "size": {
+              "width": "266"
+            }
+          },
+          {
+            "type": "MULTI_LINE_TEXT",
+            "code": "rule_check",
+            "size": {
+              "width": "284"
+            }
+          }
+        ]
+      },
+      {
+        "type": "ROW",
+        "fields": [
+          {
+            "type": "SPACER",
+            "elementId": "section_gap_end",
+            "size": {
+              "width": "920",
+              "height": "8"
+            }
+          }
+        ]
+      },
+      {
+        "type": "ROW",
+        "fields": [
+          {
+            "type": "HR",
+            "size": {
+              "width": "920"
+            }
+          }
+        ]
+      },
+      {
+        "code": "id_group",
+        "type": "GROUP",
+        "layout": [
+          {
+            "type": "ROW",
+            "fields": [
+              {
+                "code": "app_key",
+                "type": "SINGLE_LINE_TEXT",
+                "size": {
+                  "width": "360"
+                }
+              }
+            ]
+          },
+          {
+            "type": "ROW",
+            "fields": [
+              {
+                "type": "LABEL",
+                "label": "<div><font color=\"#175d9b\" size=\"3\"><b>▎移行用の固定ID</b></font>　<font color=\"#455565\" size=\"2\">新規登録時のみ発行します。移行・更新時は同じIDを使います。</font></div>",
+                "size": {
+                  "width": "920"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "views": {
+      "アプリ一覧": {
+        "name": "アプリ一覧",
+        "type": "LIST",
+        "index": "0",
+        "fields": [
+          "app_name",
+          "main_biz_name",
+          "app_url",
+          "impact_in",
+          "impact_out",
+          "app_owner"
+        ],
+        "filterCond": "",
+        "sort": "app_name asc"
+      },
+      "改修の判断": {
+        "name": "改修の判断",
+        "type": "LIST",
+        "index": "1",
+        "fields": [
+          "app_name",
+          "guide_status",
+          "guide_safe",
+          "guide_trial",
+          "guide_stop"
+        ],
+        "filterCond": "",
+        "sort": "app_name asc"
+      },
+      "操作ガイド": {
+        "name": "操作ガイド",
+        "type": "LIST",
+        "index": "4",
+        "fields": [
+          "app_name",
+          "main_biz_name",
+          "app_files",
+          "app_url"
+        ],
+        "filterCond": "",
+        "sort": "app_name asc"
+      },
+      "共用アプリ": {
+        "name": "共用アプリ",
+        "type": "LIST",
+        "index": "5",
+        "fields": [
+          "app_name",
+          "main_biz_name",
+          "app_state",
+          "app_owner"
+        ],
+        "filterCond": "also_biz_id not in (\"\")",
+        "sort": "app_name asc"
+      },
+      "運用中のアプリ": {
+        "name": "運用中のアプリ",
+        "type": "LIST",
+        "index": "6",
+        "fields": [
+          "app_name",
+          "main_biz_name",
+          "app_features",
+          "app_url"
+        ],
+        "filterCond": "app_state in (\"運用中\")",
+        "sort": "app_name asc"
+      },
+      "確認日が未登録": {
+        "name": "確認日が未登録",
+        "type": "LIST",
+        "index": "7",
+        "fields": [
+          "app_name",
+          "app_owner",
+          "guide_status",
+          "app_impact"
+        ],
+        "filterCond": "app_checked = \"\"",
+        "sort": "更新日時 desc"
+      },
+      "引き渡し用｜確認済みの改修ガイド": {
+        "name": "引き渡し用｜確認済みの改修ガイド",
+        "type": "LIST",
+        "index": "8",
+        "fields": [
+          "app_name",
+          "guide_safe",
+          "guide_trial",
+          "guide_stop",
+          "app_checked"
+        ],
+        "filterCond": "guide_status in (\"社内確認済み\") and app_checked != \"\"",
+        "sort": "app_name asc"
+      },
+      "連携と影響範囲": {
+        "name": "連携と影響範囲",
+        "type": "LIST",
+        "fields": [
+          "app_name",
+          "impact_in",
+          "impact_out",
+          "app_impact",
+          "app_checked"
+        ],
+        "filterCond": "",
+        "sort": "app_name asc",
+        "index": "2"
+      },
+      "設定の確認が必要": {
+        "name": "設定の確認が必要",
+        "type": "LIST",
+        "fields": [
+          "app_name",
+          "main_biz_name",
+          "guide_status",
+          "app_owner",
+          "app_checked"
+        ],
+        "filterCond": "rule_level in (\"要確認\")",
+        "sort": "app_name asc",
+        "index": "3"
+      }
+    },
+    "actions": {
+      "このアプリの改善を提案": {
+        "name": "このアプリの改善を提案",
+        "index": "0",
+        "destApp": {
+          "app": "@change"
+        },
+        "mappings": [
+          {
+            "srcType": "FIELD",
+            "srcField": "app_key",
+            "destField": "main_app"
+          },
+          {
+            "srcType": "FIELD",
+            "srcField": "main_biz",
+            "destField": "main_biz"
+          }
+        ],
+        "entities": [
+          {
+            "type": "GROUP",
+            "code": "everyone"
+          }
+        ],
+        "filterCond": ""
+      }
+    },
+    "enableDuplicateRecord": false
+  },
+  {
+    "token": "@change",
+    "name": "開発・改善管理",
+    "number": "change_no",
+    "numberLabel": "対応番号",
+    "title": "change_title",
+    "description": "重要度は誤った場合の影響、優先度は対応順です。「継承」は元の範囲だけ有効です。継承元と条件は「運用の判断・残る条件」で確認します。手入力時は背景・要望と未使用の対応IDが必要です。",
+    "properties": {
+      "change_title": {
+        "code": "change_title",
+        "label": "件名",
+        "type": "SINGLE_LINE_TEXT",
+        "required": true
+      },
+      "request_body": {
+        "code": "request_body",
+        "label": "背景・要望",
+        "type": "MULTI_LINE_TEXT",
+        "required": true
+      },
+      "change_files": {
+        "code": "change_files",
+        "label": "資料・画面・議事録",
+        "type": "FILE"
+      },
+      "change_type": {
+        "code": "change_type",
+        "label": "区分",
+        "type": "DROP_DOWN",
+        "options": {
+          "相談": {
+            "label": "相談",
+            "index": 0
+          },
+          "設計": {
+            "label": "設計",
+            "index": 1
+          },
+          "新規構築": {
+            "label": "新規構築",
+            "index": 2
+          },
+          "改修": {
+            "label": "改修",
+            "index": 3
+          },
+          "不具合": {
+            "label": "不具合",
+            "index": 4
+          },
+          "調査": {
+            "label": "調査",
+            "index": 5
+          },
+          "検証": {
+            "label": "検証",
+            "index": 6
+          },
+          "運用変更": {
+            "label": "運用変更",
+            "index": 7
+          }
+        },
+        "required": true,
+        "defaultValue": "相談"
+      },
+      "priority": {
+        "code": "priority",
+        "label": "優先度",
+        "type": "RADIO_BUTTON",
+        "options": {
+          "高": {
+            "label": "高",
+            "index": 0
+          },
+          "通常": {
+            "label": "通常",
+            "index": 1
+          },
+          "低": {
+            "label": "低",
+            "index": 2
+          }
+        },
+        "defaultValue": "通常"
+      },
+      "change_state": {
+        "code": "change_state",
+        "label": "対応状況",
+        "type": "DROP_DOWN",
+        "options": {
+          "未着手": {
+            "label": "未着手",
+            "index": "0"
+          },
+          "検討中": {
+            "label": "検討中",
+            "index": "1"
+          },
+          "対応中": {
+            "label": "対応中",
+            "index": "2"
+          },
+          "確認待ち": {
+            "label": "確認待ち",
+            "index": "3"
+          },
+          "完了": {
+            "label": "完了",
+            "index": "4"
+          },
+          "保留": {
+            "label": "保留",
+            "index": "5"
+          },
+          "見送り": {
+            "label": "見送り",
+            "index": "6"
+          }
+        },
+        "required": true,
+        "defaultValue": "未着手"
+      },
+      "assignee": {
+        "code": "assignee",
+        "label": "担当者",
+        "type": "USER_SELECT"
+      },
+      "due_date": {
+        "code": "due_date",
+        "label": "対応期限",
+        "type": "DATE"
+      },
+      "next_step": {
+        "code": "next_step",
+        "label": "次の対応",
+        "type": "MULTI_LINE_TEXT",
+        "required": false
+      },
+      "decided_by": {
+        "code": "decided_by",
+        "label": "判断者",
+        "type": "USER_SELECT"
+      },
+      "decided_on": {
+        "code": "decided_on",
+        "label": "判断日",
+        "type": "DATE"
+      },
+      "extra_targets": {
+        "code": "extra_targets",
+        "label": "理由と比較した案",
+        "type": "GROUP",
+        "openGroup": false
+      },
+      "change_detail": {
+        "code": "change_detail",
+        "label": "変更前と変更後",
+        "type": "MULTI_LINE_TEXT",
+        "required": false
+      },
+      "verification": {
+        "code": "verification",
+        "label": "完了条件・検証結果",
+        "type": "MULTI_LINE_TEXT",
+        "required": false
+      },
+      "released_on": {
+        "code": "released_on",
+        "label": "本番反映日",
+        "type": "DATE"
+      },
+      "completed_on": {
+        "code": "completed_on",
+        "label": "完了日",
+        "type": "DATE"
+      },
+      "verdict": {
+        "code": "verdict",
+        "label": "判断の状態",
+        "type": "DROP_DOWN",
+        "options": {
+          "未確認": {
+            "label": "未確認",
+            "index": "0"
+          },
+          "下書き": {
+            "label": "下書き",
+            "index": "1"
+          },
+          "検討中": {
+            "label": "検討中",
+            "index": "2"
+          },
+          "決定": {
+            "label": "決定",
+            "index": "3"
+          },
+          "見送り": {
+            "label": "見送り",
+            "index": "4"
+          }
+        },
+        "defaultValue": "未確認"
+      },
+      "chosen": {
+        "code": "chosen",
+        "label": "今回の結論",
+        "type": "MULTI_LINE_TEXT"
+      },
+      "excluded": {
+        "code": "excluded",
+        "label": "見送った案と理由",
+        "type": "MULTI_LINE_TEXT"
+      },
+      "docs_state": {
+        "code": "docs_state",
+        "label": "手順・仕様の更新",
+        "type": "DROP_DOWN",
+        "options": {
+          "未確認": {
+            "label": "未確認",
+            "index": "0"
+          },
+          "更新待ち": {
+            "label": "更新待ち",
+            "index": "1"
+          },
+          "業務のみ更新": {
+            "label": "業務のみ更新",
+            "index": "2"
+          },
+          "台帳のみ更新": {
+            "label": "台帳のみ更新",
+            "index": "3"
+          },
+          "更新済み": {
+            "label": "更新済み",
+            "index": "4"
+          },
+          "対象外": {
+            "label": "対象外",
+            "index": "5"
+          }
+        },
+        "defaultValue": "未確認"
+      },
+      "follow_state": {
+        "code": "follow_state",
+        "label": "完了後の確認",
+        "type": "DROP_DOWN",
+        "options": {
+          "未判定": {
+            "label": "未判定",
+            "index": "0"
+          },
+          "要確認": {
+            "label": "要確認",
+            "index": "1"
+          },
+          "別件で管理": {
+            "label": "別件で管理",
+            "index": "2"
+          },
+          "確認済み": {
+            "label": "確認済み",
+            "index": "3"
+          },
+          "対象外": {
+            "label": "対象外",
+            "index": "4"
+          }
+        },
+        "defaultValue": "未判定"
+      },
+      "sharing": {
+        "code": "sharing",
+        "label": "引き渡し区分",
+        "type": "DROP_DOWN",
+        "options": {
+          "未確認": {
+            "label": "未確認",
+            "index": "0"
+          },
+          "社内限定": {
+            "label": "社内限定",
+            "index": "1"
+          },
+          "共有候補": {
+            "label": "共有候補",
+            "index": "2"
+          },
+          "共有承認済み": {
+            "label": "共有承認済み",
+            "index": "3"
+          }
+        },
+        "defaultValue": "未確認",
+        "required": true
+      },
+      "work_result": {
+        "code": "work_result",
+        "label": "実施日と本番反映日",
+        "type": "GROUP",
+        "openGroup": false
+      },
+      "work_links": {
+        "code": "work_links",
+        "label": "引き渡し・参考資料",
+        "type": "GROUP",
+        "openGroup": false
+      },
+      "reference_url": {
+        "code": "reference_url",
+        "label": "参考資料のURL",
+        "type": "LINK",
+        "protocol": "WEB"
+      },
+      "change_key": {
+        "type": "SINGLE_LINE_TEXT",
+        "code": "change_key",
+        "label": "対応ID（固定）",
+        "unique": true,
+        "maxLength": "40",
+        "required": true
+      },
+      "id_group": {
+        "type": "GROUP",
+        "code": "id_group",
+        "label": "管理用ID",
+        "openGroup": false
+      },
+      "main_biz": {
+        "type": "SINGLE_LINE_TEXT",
+        "code": "main_biz",
+        "label": "対象業務",
+        "lookup": {
+          "relatedApp": {
+            "app": "@business"
+          },
+          "relatedKeyField": "biz_key",
+          "fieldMappings": [
+            {
+              "field": "main_biz_name",
+              "relatedField": "biz_name"
+            }
+          ],
+          "lookupPickerFields": [
+            "biz_name",
+            "biz_team",
+            "biz_state"
+          ],
+          "sort": "biz_name asc"
+        }
+      },
+      "main_biz_name": {
+        "type": "SINGLE_LINE_TEXT",
+        "code": "main_biz_name",
+        "label": "業務名"
+      },
+      "main_app": {
+        "type": "SINGLE_LINE_TEXT",
+        "code": "main_app",
+        "label": "主対象アプリ",
+        "lookup": {
+          "relatedApp": {
+            "app": "@application"
+          },
+          "relatedKeyField": "app_key",
+          "fieldMappings": [
+            {
+              "field": "main_app_name",
+              "relatedField": "app_name"
+            }
+          ],
+          "lookupPickerFields": [
+            "app_name",
+            "kintone_id",
+            "main_biz_name"
+          ],
+          "sort": "app_name asc"
+        }
+      },
+      "main_app_name": {
+        "type": "SINGLE_LINE_TEXT",
+        "code": "main_app_name",
+        "label": "アプリ名"
+      },
+      "parent_key": {
+        "type": "SINGLE_LINE_TEXT",
+        "code": "parent_key",
+        "label": "元の対応ID"
+      },
+      "parent_title": {
+        "type": "SINGLE_LINE_TEXT",
+        "code": "parent_title",
+        "label": "元の件名（登録時）"
+      },
+      "project": {
+        "type": "SINGLE_LINE_TEXT",
+        "code": "project",
+        "label": "プロジェクト名"
+      },
+      "reason": {
+        "type": "MULTI_LINE_TEXT",
+        "code": "reason",
+        "label": "なぜそう判断したか（背景・制約）"
+      },
+      "followups": {
+        "type": "GROUP",
+        "code": "followups",
+        "label": "追加対応",
+        "openGroup": false
+      },
+      "also_apps": {
+        "type": "SUBTABLE",
+        "code": "also_apps",
+        "label": "ほかの対象アプリ",
+        "fields": {
+          "also_app_id": {
+            "type": "SINGLE_LINE_TEXT",
+            "code": "also_app_id",
+            "label": "アプリを選択",
+            "lookup": {
+              "relatedApp": {
+                "app": "@application"
+              },
+              "relatedKeyField": "app_key",
+              "fieldMappings": [
+                {
+                  "field": "also_app_id_name",
+                  "relatedField": "app_name"
+                }
+              ],
+              "lookupPickerFields": [
+                "app_name",
+                "kintone_id",
+                "main_biz_name"
+              ],
+              "sort": "app_name asc"
+            }
+          },
+          "also_app_id_name": {
+            "type": "SINGLE_LINE_TEXT",
+            "code": "also_app_id_name",
+            "label": "アプリ名"
+          },
+          "relation_note": {
+            "type": "SINGLE_LINE_TEXT",
+            "code": "relation_note",
+            "label": "変更・確認箇所"
+          }
+        }
+      },
+      "fit_state": {
+        "type": "DROP_DOWN",
+        "code": "fit_state",
+        "label": "要件の充足",
+        "defaultValue": "未確認",
+        "required": false,
+        "options": {
+          "未確認": {
+            "label": "未確認",
+            "index": "0"
+          },
+          "充足": {
+            "label": "充足",
+            "index": "1"
+          },
+          "一部充足": {
+            "label": "一部充足",
+            "index": "2"
+          },
+          "未達": {
+            "label": "未達",
+            "index": "3"
+          },
+          "対象外": {
+            "label": "対象外",
+            "index": "4"
+          }
+        }
+      },
+      "readiness": {
+        "type": "DROP_DOWN",
+        "code": "readiness",
+        "label": "今回の運用開始の判断（人）",
+        "defaultValue": "未判定",
+        "required": true,
+        "options": {
+          "未判定": {
+            "label": "未判定",
+            "index": "0"
+          },
+          "確認待ち": {
+            "label": "確認待ち",
+            "index": "1"
+          },
+          "開始不可": {
+            "label": "開始不可",
+            "index": "2"
+          },
+          "開始可": {
+            "label": "開始可",
+            "index": "3"
+          },
+          "対象外": {
+            "label": "対象外",
+            "index": "4"
+          }
+        }
+      },
+      "decision_info": {
+        "code": "decision_info",
+        "label": "判断の状態と判断者",
+        "type": "GROUP",
+        "openGroup": false
+      },
+      "change_evidence": {
+        "code": "change_evidence",
+        "label": "背景・変更内容・検証結果（背景・要望は必須）",
+        "type": "GROUP",
+        "openGroup": false
+      },
+      "review_state": {
+        "code": "review_state",
+        "label": "別チャットのレビュー",
+        "type": "DROP_DOWN",
+        "options": {
+          "未確認": {
+            "label": "未確認",
+            "index": "0"
+          },
+          "一部確認": {
+            "label": "一部確認",
+            "index": "1"
+          },
+          "要修正": {
+            "label": "要修正",
+            "index": "2"
+          },
+          "確認済み": {
+            "label": "確認済み",
+            "index": "3"
+          }
+        },
+        "defaultValue": "未確認",
+        "required": true
+      },
+      "review_info": {
+        "code": "review_info",
+        "label": "レビューの根拠と運用判断の記録",
+        "type": "GROUP",
+        "openGroup": false
+      },
+      "human_question": {
+        "code": "human_question",
+        "label": "運用の判断・残る条件",
+        "type": "MULTI_LINE_TEXT"
+      },
+      "review_note": {
+        "code": "review_note",
+        "label": "別チャットで確かめた範囲・根拠・指摘",
+        "type": "MULTI_LINE_TEXT"
+      },
+      "launch_by": {
+        "code": "launch_by",
+        "label": "運用を判断した人",
+        "type": "USER_SELECT"
+      },
+      "launch_on": {
+        "code": "launch_on",
+        "label": "運用の判断日",
+        "type": "DATE",
+        "defaultNowValue": false
+      },
+      "launch_note": {
+        "code": "launch_note",
+        "label": "判断した範囲・条件・理由",
+        "type": "MULTI_LINE_TEXT"
+      },
+      "risk_level": {
+        "code": "risk_level",
+        "label": "変更重要度",
+        "type": "DROP_DOWN",
+        "options": {
+          "★1": {
+            "label": "★1",
+            "index": "0"
+          },
+          "★2": {
+            "label": "★2",
+            "index": "1"
+          },
+          "★3": {
+            "label": "★3",
+            "index": "2"
+          },
+          "★4": {
+            "label": "★4",
+            "index": "3"
+          },
+          "★5": {
+            "label": "★5",
+            "index": "4"
+          }
+        },
+        "required": false,
+        "defaultValue": ""
+      },
+      "risk_reason": {
+        "code": "risk_reason",
+        "label": "重要度の判定理由",
+        "type": "SINGLE_LINE_TEXT",
+        "required": false
+      },
+      "decision_route": {
+        "code": "decision_route",
+        "label": "運用判断の扱い",
+        "type": "DROP_DOWN",
+        "options": {
+          "継承": {
+            "label": "継承",
+            "index": "0"
+          },
+          "再判断": {
+            "label": "再判断",
+            "index": "1"
+          },
+          "対象外": {
+            "label": "対象外",
+            "index": "2"
+          }
+        },
+        "required": false,
+        "defaultValue": ""
+      }
+    },
+    "refs": {
+      "parent_record": {
+        "type": "REFERENCE_TABLE",
+        "code": "parent_record",
+        "label": "元の対応",
+        "referenceTable": {
+          "relatedApp": {
+            "app": "@change"
+          },
+          "condition": {
+            "field": "parent_key",
+            "relatedField": "change_key"
+          },
+          "displayFields": [
+            "change_title",
+            "risk_level",
+            "change_state",
+            "decision_route",
+            "readiness"
+          ],
+          "sort": "change_no desc",
+          "size": "30",
+          "filterCond": "sharing not in (\"社内限定\")"
+        }
+      },
+      "children": {
+        "type": "REFERENCE_TABLE",
+        "code": "children",
+        "label": "この件から生まれた追加対応",
+        "referenceTable": {
+          "relatedApp": {
+            "app": "@change"
+          },
+          "condition": {
+            "field": "change_key",
+            "relatedField": "parent_key"
+          },
+          "displayFields": [
+            "change_title",
+            "risk_level",
+            "change_state",
+            "decision_route",
+            "readiness"
+          ],
+          "sort": "change_no desc",
+          "size": "30",
+          "filterCond": "sharing not in (\"社内限定\")"
+        }
+      }
+    },
+    "layout": [
+      {
+        "type": "ROW",
+        "fields": [
+          {
+            "type": "LABEL",
+            "label": "<div><span style=\"background-color: #e6dff6;\"><font color=\"#67489b\" size=\"3\"><b> 01 </b></font></span>&nbsp;&nbsp;<font color=\"#453765\" size=\"4\"><b>対応状況と次の対応</b></font></div>",
+            "size": {
+              "width": "262"
+            }
+          },
+          {
+            "type": "HR",
+            "size": {
+              "width": "658"
+            }
+          }
+        ]
+      },
+      {
+        "type": "ROW",
+        "fields": [
+          {
+            "code": "change_title",
+            "type": "SINGLE_LINE_TEXT",
+            "size": {
+              "width": "720"
+            }
+          },
+          {
+            "code": "change_no",
+            "type": "RECORD_NUMBER",
+            "size": {
+              "width": "200"
+            }
+          }
+        ]
+      },
+      {
+        "type": "ROW",
+        "fields": [
+          {
+            "code": "change_state",
+            "type": "DROP_DOWN",
+            "size": {
+              "width": "220"
+            }
+          },
+          {
+            "code": "assignee",
+            "type": "USER_SELECT",
+            "size": {
+              "width": "460"
+            }
+          },
+          {
+            "code": "due_date",
+            "type": "DATE",
+            "size": {
+              "width": "240"
+            }
+          }
+        ]
+      },
+      {
+        "type": "ROW",
+        "fields": [
+          {
+            "code": "risk_level",
+            "type": "DROP_DOWN",
+            "size": {
+              "width": "180"
+            }
+          },
+          {
+            "code": "risk_reason",
+            "type": "SINGLE_LINE_TEXT",
+            "size": {
+              "width": "500"
+            }
+          },
+          {
+            "code": "decision_route",
+            "type": "DROP_DOWN",
+            "size": {
+              "width": "240"
+            }
+          }
+        ]
+      },
+      {
+        "type": "ROW",
+        "fields": [
+          {
+            "code": "fit_state",
+            "type": "DROP_DOWN",
+            "size": {
+              "width": "240"
+            }
+          },
+          {
+            "code": "review_state",
+            "type": "DROP_DOWN",
+            "size": {
+              "width": "320"
+            }
+          },
+          {
+            "code": "readiness",
+            "type": "DROP_DOWN",
+            "size": {
+              "width": "360"
+            }
+          }
+        ]
+      },
+      {
+        "type": "ROW",
+        "fields": [
+          {
+            "code": "chosen",
+            "type": "MULTI_LINE_TEXT",
+            "size": {
+              "width": "920",
+              "innerHeight": "64"
+            }
+          }
+        ]
+      },
+      {
+        "type": "ROW",
+        "fields": [
+          {
+            "code": "human_question",
+            "type": "MULTI_LINE_TEXT",
+            "size": {
+              "width": "920",
+              "innerHeight": "72"
+            }
+          }
+        ]
+      },
+      {
+        "type": "ROW",
+        "fields": [
+          {
+            "code": "next_step",
+            "type": "MULTI_LINE_TEXT",
+            "size": {
+              "width": "920",
+              "innerHeight": "70"
+            }
+          }
+        ]
+      },
+      {
+        "type": "GROUP",
+        "code": "review_info",
+        "layout": [
+          {
+            "type": "ROW",
+            "fields": [
+              {
+                "code": "review_note",
+                "type": "MULTI_LINE_TEXT",
+                "size": {
+                  "width": "920",
+                  "innerHeight": "104"
+                }
+              }
+            ]
+          },
+          {
+            "type": "ROW",
+            "fields": [
+              {
+                "code": "launch_by",
+                "type": "USER_SELECT",
+                "size": {
+                  "width": "620"
+                }
+              },
+              {
+                "code": "launch_on",
+                "type": "DATE",
+                "size": {
+                  "width": "300"
+                }
+              }
+            ]
+          },
+          {
+            "type": "ROW",
+            "fields": [
+              {
+                "code": "launch_note",
+                "type": "MULTI_LINE_TEXT",
+                "size": {
+                  "width": "920",
+                  "innerHeight": "78"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "GROUP",
+        "code": "change_evidence",
+        "layout": [
+          {
+            "type": "ROW",
+            "fields": [
+              {
+                "code": "request_body",
+                "type": "MULTI_LINE_TEXT",
+                "size": {
+                  "width": "920",
+                  "innerHeight": "98"
+                }
+              }
+            ]
+          },
+          {
+            "type": "ROW",
+            "fields": [
+              {
+                "code": "change_detail",
+                "type": "MULTI_LINE_TEXT",
+                "size": {
+                  "width": "920",
+                  "innerHeight": "105"
+                }
+              }
+            ]
+          },
+          {
+            "type": "ROW",
+            "fields": [
+              {
+                "code": "verification",
+                "type": "MULTI_LINE_TEXT",
+                "size": {
+                  "width": "920",
+                  "innerHeight": "105"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "ROW",
+        "fields": [
+          {
+            "type": "SPACER",
+            "elementId": "section_gap_02",
+            "size": {
+              "width": "920",
+              "height": "8"
+            }
+          }
+        ]
+      },
+      {
+        "type": "ROW",
+        "fields": [
+          {
+            "type": "LABEL",
+            "label": "<div><span style=\"background-color: #e6dff6;\"><font color=\"#67489b\" size=\"3\"><b> 02 </b></font></span>&nbsp;&nbsp;<font color=\"#453765\" size=\"4\"><b>案件と対象</b></font></div>",
+            "size": {
+              "width": "190"
+            }
+          },
+          {
+            "type": "HR",
+            "size": {
+              "width": "730"
+            }
+          }
+        ]
+      },
+      {
+        "type": "ROW",
+        "fields": [
+          {
+            "code": "project",
+            "type": "SINGLE_LINE_TEXT",
+            "size": {
+              "width": "360"
+            }
+          },
+          {
+            "code": "change_type",
+            "type": "DROP_DOWN",
+            "size": {
+              "width": "235"
+            }
+          },
+          {
+            "code": "priority",
+            "type": "RADIO_BUTTON",
+            "size": {
+              "width": "325"
+            }
+          }
+        ]
+      },
+      {
+        "type": "ROW",
+        "fields": [
+          {
+            "code": "main_biz",
+            "type": "SINGLE_LINE_TEXT",
+            "size": {
+              "width": "300"
+            }
+          },
+          {
+            "code": "main_biz_name",
+            "type": "SINGLE_LINE_TEXT",
+            "size": {
+              "width": "620"
+            }
+          }
+        ]
+      },
+      {
+        "type": "ROW",
+        "fields": [
+          {
+            "code": "main_app",
+            "type": "SINGLE_LINE_TEXT",
+            "size": {
+              "width": "300"
+            }
+          },
+          {
+            "code": "main_app_name",
+            "type": "SINGLE_LINE_TEXT",
+            "size": {
+              "width": "620"
+            }
+          }
+        ]
+      },
+      {
+        "type": "ROW",
+        "fields": [
+          {
+            "type": "SPACER",
+            "elementId": "section_gap_03",
+            "size": {
+              "width": "920",
+              "height": "8"
+            }
+          }
+        ]
+      },
+      {
+        "type": "ROW",
+        "fields": [
+          {
+            "type": "LABEL",
+            "label": "<div><span style=\"background-color: #e6dff6;\"><font color=\"#67489b\" size=\"3\"><b> 03 </b></font></span>&nbsp;&nbsp;<font color=\"#453765\" size=\"4\"><b>根拠と引き継ぎ</b></font></div>",
+            "size": {
+              "width": "226"
+            }
+          },
+          {
+            "type": "HR",
+            "size": {
+              "width": "694"
+            }
+          }
+        ]
+      },
+      {
+        "type": "ROW",
+        "fields": [
+          {
+            "code": "docs_state",
+            "type": "DROP_DOWN",
+            "size": {
+              "width": "460"
+            }
+          },
+          {
+            "code": "follow_state",
+            "type": "DROP_DOWN",
+            "size": {
+              "width": "460"
+            }
+          }
+        ]
+      },
+      {
+        "code": "followups",
+        "type": "GROUP",
+        "layout": [
+          {
+            "type": "ROW",
+            "fields": [
+              {
+                "code": "parent_key",
+                "type": "SINGLE_LINE_TEXT",
+                "size": {
+                  "width": "300"
+                }
+              },
+              {
+                "code": "parent_title",
+                "type": "SINGLE_LINE_TEXT",
+                "size": {
+                  "width": "620"
+                }
+              }
+            ]
+          },
+          {
+            "type": "ROW",
+            "fields": [
+              {
+                "code": "parent_record",
+                "type": "REFERENCE_TABLE"
+              }
+            ]
+          },
+          {
+            "type": "ROW",
+            "fields": [
+              {
+                "code": "children",
+                "type": "REFERENCE_TABLE"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "GROUP",
+        "code": "decision_info",
+        "layout": [
+          {
+            "type": "ROW",
+            "fields": [
+              {
+                "type": "LABEL",
+                "label": "<div><span style=\"background-color: #ffebc6;\"><font color=\"#8c460d\" size=\"3\"><b> 確認 </b></font></span>　<font color=\"#774018\" size=\"2\">判断者と判断日を確認してから確定します。</font></div>",
+                "size": {
+                  "width": "920"
+                }
+              }
+            ]
+          },
+          {
+            "type": "ROW",
+            "fields": [
+              {
+                "code": "verdict",
+                "type": "DROP_DOWN",
+                "size": {
+                  "width": "235"
+                }
+              },
+              {
+                "code": "decided_by",
+                "type": "USER_SELECT",
+                "size": {
+                  "width": "445"
+                }
+              },
+              {
+                "code": "decided_on",
+                "type": "DATE",
+                "size": {
+                  "width": "240"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "GROUP",
+        "code": "extra_targets",
+        "layout": [
+          {
+            "type": "ROW",
+            "fields": [
+              {
+                "code": "reason",
+                "type": "MULTI_LINE_TEXT",
+                "size": {
+                  "width": "920",
+                  "innerHeight": "75"
+                }
+              }
+            ]
+          },
+          {
+            "type": "ROW",
+            "fields": [
+              {
+                "code": "excluded",
+                "type": "MULTI_LINE_TEXT",
+                "size": {
+                  "width": "920",
+                  "innerHeight": "75"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "code": "work_result",
+        "type": "GROUP",
+        "layout": [
+          {
+            "type": "ROW",
+            "fields": [
+              {
+                "code": "released_on",
+                "type": "DATE",
+                "size": {
+                  "width": "235"
+                }
+              },
+              {
+                "code": "completed_on",
+                "type": "DATE",
+                "size": {
+                  "width": "235"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "code": "work_links",
+        "type": "GROUP",
+        "layout": [
+          {
+            "type": "ROW",
+            "fields": [
+              {
+                "code": "sharing",
+                "type": "DROP_DOWN",
+                "size": {
+                  "width": "330"
+                }
+              }
+            ]
+          },
+          {
+            "type": "ROW",
+            "fields": [
+              {
+                "type": "LABEL",
+                "label": "<div><font color=\"#67489b\" size=\"3\"><b>▎引き渡し前の確認</b></font>　<font color=\"#455565\" size=\"2\">リンクと添付を点検し、承認を得たものだけ「共有承認済み」にします。閲覧権限は別途設定します。</font></div>",
+                "size": {
+                  "width": "920"
+                }
+              }
+            ]
+          },
+          {
+            "type": "ROW",
+            "fields": [
+              {
+                "code": "reference_url",
+                "type": "LINK",
+                "size": {
+                  "width": "920"
+                }
+              }
+            ]
+          },
+          {
+            "type": "ROW",
+            "fields": [
+              {
+                "code": "change_files",
+                "type": "FILE",
+                "size": {
+                  "width": "920"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "ROW",
+        "fields": [
+          {
+            "type": "SPACER",
+            "elementId": "section_gap_05",
+            "size": {
+              "width": "920",
+              "height": "8"
+            }
+          }
+        ]
+      },
+      {
+        "type": "ROW",
+        "fields": [
+          {
+            "type": "LABEL",
+            "label": "<div><span style=\"background-color: #e6dff6;\"><font color=\"#67489b\" size=\"3\"><b> 04 </b></font></span>&nbsp;&nbsp;<font color=\"#453765\" size=\"4\"><b>ほかの対象アプリ</b></font></div>",
+            "size": {
+              "width": "244"
+            }
+          },
+          {
+            "type": "HR",
+            "size": {
+              "width": "676"
+            }
+          }
+        ]
+      },
+      {
+        "code": "also_apps",
+        "type": "SUBTABLE",
+        "fields": [
+          {
+            "type": "SINGLE_LINE_TEXT",
+            "code": "also_app_id",
+            "size": {
+              "width": "260"
+            }
+          },
+          {
+            "type": "SINGLE_LINE_TEXT",
+            "code": "also_app_id_name",
+            "size": {
+              "width": "260"
+            }
+          },
+          {
+            "type": "SINGLE_LINE_TEXT",
+            "code": "relation_note",
+            "size": {
+              "width": "325"
+            }
+          }
+        ]
+      },
+      {
+        "type": "ROW",
+        "fields": [
+          {
+            "type": "SPACER",
+            "elementId": "section_gap_end",
+            "size": {
+              "width": "920",
+              "height": "8"
+            }
+          }
+        ]
+      },
+      {
+        "type": "ROW",
+        "fields": [
+          {
+            "type": "HR",
+            "size": {
+              "width": "920"
+            }
+          }
+        ]
+      },
+      {
+        "code": "id_group",
+        "type": "GROUP",
+        "layout": [
+          {
+            "type": "ROW",
+            "fields": [
+              {
+                "code": "change_key",
+                "type": "SINGLE_LINE_TEXT",
+                "size": {
+                  "width": "360"
+                }
+              }
+            ]
+          },
+          {
+            "type": "ROW",
+            "fields": [
+              {
+                "type": "LABEL",
+                "label": "<div><font color=\"#67489b\" size=\"3\"><b>▎移行用の固定ID</b></font>　<font color=\"#455565\" size=\"2\">新規登録時のみ発行します。移行・更新時は同じIDを使います。</font></div>",
+                "size": {
+                  "width": "920"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "views": {
+      "未完了の対応": {
+        "name": "未完了の対応",
+        "type": "LIST",
+        "index": "3",
+        "fields": [
+          "priority",
+          "change_state",
+          "change_title",
+          "assignee",
+          "due_date",
+          "next_step"
+        ],
+        "filterCond": "sharing not in (\"社内限定\") and change_state not in (\"完了\",\"見送り\")",
+        "sort": "priority asc, due_date asc, 更新日時 desc"
+      },
+      "プロジェクト別": {
+        "name": "プロジェクト別",
+        "type": "LIST",
+        "index": "7",
+        "fields": [
+          "project",
+          "change_title",
+          "change_state",
+          "main_app_name",
+          "assignee",
+          "due_date"
+        ],
+        "filterCond": "sharing not in (\"社内限定\")",
+        "sort": "project asc, 更新日時 desc"
+      },
+      "完了後の確認": {
+        "name": "完了後の確認",
+        "type": "LIST",
+        "index": "10",
+        "fields": [
+          "change_title",
+          "next_step",
+          "assignee",
+          "due_date",
+          "follow_state"
+        ],
+        "filterCond": "sharing not in (\"社内限定\") and follow_state in (\"要確認\")",
+        "sort": "更新日時 desc"
+      },
+      "判断済みの方針": {
+        "name": "判断済みの方針",
+        "type": "LIST",
+        "index": "12",
+        "fields": [
+          "change_title",
+          "verdict",
+          "chosen",
+          "reason",
+          "decided_by",
+          "decided_on"
+        ],
+        "filterCond": "sharing not in (\"社内限定\") and verdict in (\"決定\",\"見送り\")",
+        "sort": "decided_on desc"
+      },
+      "複数アプリの対応": {
+        "name": "複数アプリの対応",
+        "type": "LIST",
+        "index": "13",
+        "fields": [
+          "change_title",
+          "main_app_name",
+          "change_state",
+          "completed_on"
+        ],
+        "filterCond": "sharing not in (\"社内限定\") and also_app_id not in (\"\")",
+        "sort": "更新日時 desc"
+      },
+      "手順・仕様の確認": {
+        "name": "手順・仕様の確認",
+        "type": "LIST",
+        "index": "16",
+        "fields": [
+          "change_title",
+          "main_app_name",
+          "docs_state",
+          "completed_on"
+        ],
+        "filterCond": "sharing not in (\"社内限定\") and change_state in (\"完了\") and docs_state in (\"更新待ち\",\"業務のみ更新\",\"台帳のみ更新\")",
+        "sort": "completed_on desc"
+      },
+      "更新要否が未確認": {
+        "name": "更新要否が未確認",
+        "type": "LIST",
+        "index": "15",
+        "fields": [
+          "change_title",
+          "main_app_name",
+          "docs_state",
+          "completed_on"
+        ],
+        "filterCond": "sharing not in (\"社内限定\") and change_state in (\"完了\") and docs_state in (\"未確認\",\"\")",
+        "sort": "completed_on desc"
+      },
+      "すべての対応": {
+        "name": "すべての対応",
+        "type": "LIST",
+        "index": "20",
+        "fields": [
+          "change_title",
+          "risk_level",
+          "decision_route",
+          "change_state",
+          "project",
+          "main_app_name",
+          "assignee",
+          "due_date"
+        ],
+        "filterCond": "sharing not in (\"社内限定\")",
+        "sort": "更新日時 desc"
+      },
+      "自分の未完了": {
+        "name": "自分の未完了",
+        "type": "LIST",
+        "index": "4",
+        "fields": [
+          "change_title",
+          "change_state",
+          "project",
+          "next_step",
+          "due_date"
+        ],
+        "filterCond": "sharing not in (\"社内限定\") and assignee in (LOGINUSER()) and change_state not in (\"完了\",\"見送り\")",
+        "sort": "due_date asc"
+      },
+      "新着の相談": {
+        "name": "新着の相談",
+        "type": "LIST",
+        "index": "8",
+        "fields": [
+          "change_title",
+          "request_body",
+          "main_biz_name",
+          "project"
+        ],
+        "filterCond": "sharing not in (\"社内限定\") and change_state in (\"未着手\")",
+        "sort": "更新日時 desc"
+      },
+      "確認待ち": {
+        "name": "確認待ち",
+        "type": "LIST",
+        "index": "9",
+        "fields": [
+          "change_title",
+          "next_step",
+          "assignee",
+          "due_date",
+          "released_on"
+        ],
+        "filterCond": "sharing not in (\"社内限定\") and change_state in (\"確認待ち\")",
+        "sort": "due_date asc"
+      },
+      "判断の記録": {
+        "name": "判断の記録",
+        "type": "LIST",
+        "index": "11",
+        "fields": [
+          "change_title",
+          "verdict",
+          "chosen",
+          "reason",
+          "decided_on"
+        ],
+        "filterCond": "sharing not in (\"社内限定\") and verdict in (\"下書き\",\"検討中\",\"決定\",\"見送り\")",
+        "sort": "verdict asc, 更新日時 desc"
+      },
+      "追加対応の一覧": {
+        "name": "追加対応の一覧",
+        "type": "LIST",
+        "index": "14",
+        "fields": [
+          "parent_title",
+          "risk_level",
+          "decision_route",
+          "change_title",
+          "change_state",
+          "assignee",
+          "due_date"
+        ],
+        "filterCond": "sharing not in (\"社内限定\") and parent_key != \"\"",
+        "sort": "更新日時 desc"
+      },
+      "引き渡し用｜共有承認済み": {
+        "name": "引き渡し用｜共有承認済み",
+        "type": "LIST",
+        "index": "18",
+        "fields": [
+          "project",
+          "change_title",
+          "chosen",
+          "reason",
+          "change_state",
+          "completed_on"
+        ],
+        "filterCond": "sharing in (\"共有承認済み\")",
+        "sort": "更新日時 desc"
+      },
+      "引き渡し前の確認": {
+        "name": "引き渡し前の確認",
+        "type": "LIST",
+        "index": "17",
+        "fields": [
+          "project",
+          "change_title",
+          "sharing",
+          "change_state"
+        ],
+        "filterCond": "sharing not in (\"社内限定\") and sharing in (\"未確認\",\"共有候補\",\"\")",
+        "sort": "更新日時 desc"
+      },
+      "社内限定": {
+        "name": "社内限定",
+        "type": "LIST",
+        "index": "19",
+        "fields": [
+          "change_title",
+          "risk_level",
+          "decision_route",
+          "project",
+          "change_state",
+          "assignee"
+        ],
+        "filterCond": "sharing in (\"社内限定\")",
+        "sort": "更新日時 desc"
+      },
+      "担当者が未定": {
+        "name": "担当者が未定",
+        "type": "LIST",
+        "fields": [
+          "priority",
+          "change_title",
+          "assignee",
+          "due_date",
+          "next_step"
+        ],
+        "filterCond": "sharing not in (\"社内限定\") and change_state not in (\"完了\",\"見送り\") and assignee in (\"\")",
+        "sort": "priority asc, due_date asc",
+        "index": "5"
+      },
+      "期限が未定": {
+        "name": "期限が未定",
+        "type": "LIST",
+        "fields": [
+          "priority",
+          "change_title",
+          "assignee",
+          "due_date",
+          "next_step"
+        ],
+        "filterCond": "sharing not in (\"社内限定\") and change_state not in (\"完了\",\"見送り\") and due_date = \"\"",
+        "sort": "priority asc, 更新日時 desc",
+        "index": "6"
+      },
+      "対応と運用準備": {
+        "name": "対応と運用準備",
+        "type": "LIST",
+        "index": "0",
+        "fields": [
+          "change_title",
+          "risk_level",
+          "change_state",
+          "fit_state",
+          "review_state",
+          "decision_route",
+          "readiness",
+          "human_question",
+          "next_step"
+        ],
+        "filterCond": "sharing not in (\"社内限定\") and change_state not in (\"見送り\")",
+        "sort": "priority asc, due_date asc, 更新日時 desc"
+      },
+      "別チャットで要確認": {
+        "name": "別チャットで要確認",
+        "index": "1",
+        "type": "LIST",
+        "fields": [
+          "change_title",
+          "risk_level",
+          "change_state",
+          "review_state",
+          "decision_route",
+          "readiness",
+          "human_question",
+          "next_step",
+          "assignee",
+          "due_date",
+          "fit_state"
+        ],
+        "filterCond": "sharing not in (\"社内限定\") and change_state in (\"確認待ち\",\"完了\",\"保留\") and review_state not in (\"確認済み\") and readiness not in (\"対象外\") and decision_route not in (\"継承\",\"対象外\")",
+        "sort": "priority asc, due_date asc, 更新日時 desc"
+      },
+      "人の判断待ち": {
+        "name": "人の判断待ち",
+        "index": "2",
+        "type": "LIST",
+        "fields": [
+          "change_title",
+          "risk_level",
+          "change_state",
+          "review_state",
+          "decision_route",
+          "readiness",
+          "human_question",
+          "next_step",
+          "assignee",
+          "due_date"
+        ],
+        "filterCond": "sharing not in (\"社内限定\") and change_state in (\"完了\") and review_state in (\"確認済み\") and readiness in (\"未判定\",\"確認待ち\") and decision_route not in (\"継承\",\"対象外\")",
+        "sort": "priority asc, due_date asc, 更新日時 desc"
+      },
+      "継承した対応": {
+        "name": "継承した対応",
+        "type": "LIST",
+        "index": "21",
+        "fields": [
+          "change_title",
+          "main_app_name",
+          "risk_level",
+          "risk_reason",
+          "human_question",
+          "completed_on"
+        ],
+        "filterCond": "sharing not in (\"社内限定\") and decision_route in (\"継承\") and change_state in (\"完了\")",
+        "sort": "change_no desc"
+      }
+    },
+    "actions": {
+      "この件の追加対応を登録": {
+        "name": "この件の追加対応を登録",
+        "index": "0",
+        "destApp": {
+          "app": "@change"
+        },
+        "mappings": [
+          {
+            "srcType": "FIELD",
+            "srcField": "change_key",
+            "destField": "parent_key"
+          },
+          {
+            "srcType": "FIELD",
+            "srcField": "change_title",
+            "destField": "parent_title"
+          },
+          {
+            "srcType": "FIELD",
+            "srcField": "project",
+            "destField": "project"
+          },
+          {
+            "srcType": "FIELD",
+            "srcField": "priority",
+            "destField": "priority"
+          },
+          {
+            "srcType": "FIELD",
+            "srcField": "main_biz",
+            "destField": "main_biz"
+          },
+          {
+            "srcType": "FIELD",
+            "srcField": "main_app",
+            "destField": "main_app"
+          },
+          {
+            "srcType": "FIELD",
+            "srcField": "next_step",
+            "destField": "request_body"
+          }
+        ],
+        "entities": [
+          {
+            "type": "GROUP",
+            "code": "everyone"
+          }
+        ],
+        "filterCond": "sharing in (\"未確認\",\"共有候補\",\"共有承認済み\")"
+      },
+      "社内限定の追加対応を登録": {
+        "name": "社内限定の追加対応を登録",
+        "index": "1",
+        "destApp": {
+          "app": "@change"
+        },
+        "mappings": [
+          {
+            "srcType": "FIELD",
+            "srcField": "change_key",
+            "destField": "parent_key"
+          },
+          {
+            "srcType": "FIELD",
+            "srcField": "change_title",
+            "destField": "parent_title"
+          },
+          {
+            "srcType": "FIELD",
+            "srcField": "project",
+            "destField": "project"
+          },
+          {
+            "srcType": "FIELD",
+            "srcField": "priority",
+            "destField": "priority"
+          },
+          {
+            "srcType": "FIELD",
+            "srcField": "main_biz",
+            "destField": "main_biz"
+          },
+          {
+            "srcType": "FIELD",
+            "srcField": "main_app",
+            "destField": "main_app"
+          },
+          {
+            "srcType": "FIELD",
+            "srcField": "next_step",
+            "destField": "request_body"
+          },
+          {
+            "srcType": "FIELD",
+            "srcField": "sharing",
+            "destField": "sharing"
+          }
+        ],
+        "entities": [
+          {
+            "type": "GROUP",
+            "code": "everyone"
+          }
+        ],
+        "filterCond": "sharing in (\"社内限定\")"
+      }
+    },
+    "report": {
+      "chartType": "BAR",
+      "chartMode": "STACKED",
+      "name": "プロジェクト別進捗",
+      "index": "0",
+      "groups": [
+        {
+          "code": "project"
+        },
+        {
+          "code": "change_state"
+        }
+      ],
+      "aggregations": [
+        {
+          "type": "COUNT"
+        }
+      ],
+      "filterCond": "",
+      "sorts": [
+        {
+          "by": "GROUP1",
+          "order": "ASC"
+        }
+      ],
+      "periodicReport": null
+    },
+    "enableDuplicateRecord": false
+  }
+]
