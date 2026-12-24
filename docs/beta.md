@@ -1,10 +1,10 @@
 # 無料β版を試す
 
-App Standard for Kintone v1.0.0-beta.6　｜　提供元 [youtotto](https://github.com/youtotto)（個人）　｜　[Apache License 2.0](../LICENSE)
+App Standard for Kintone v1.0.0-beta.7　｜　提供元 [youtotto](https://github.com/youtotto)（個人）　｜　[Apache License 2.0](../LICENSE)
 
 ## 試す範囲を選ぶ
 
-[Releases](https://github.com/youtotto/app-standard-for-kintone/releases) のAssetsにある `app-standard-for-kintone-v1.0.0-beta.6.zip` を登録します。同じスキルの複数版を同時に使うと、意図しない手順が選ばれることがあります。登録名は `kintone-chat-agent` です。
+[GitHub Releases](https://github.com/youtotto/app-standard-for-kintone/releases) の「Assets」にある `app-standard-for-kintone-v1.0.0-beta.7.zip` を登録します。同じスキルの複数版を同時に使うと、意図しない手順が選ばれることがあります。登録名は `kintone-chat-agent` です。
 
 **画面案だけ見る**　「問い合わせの担当と期限を管理したい。画面と一覧を提案して」と頼みます。Kintoneへの接続は不要です。
 
@@ -14,10 +14,20 @@ App Standard for Kintone v1.0.0-beta.6　｜　提供元 [youtotto](https://gith
 
 ## チャットから試す
 
-1. 対象のスペースを指定し、「ここに管理3アプリを作ってください」と頼みます。業務管理（上段が緑）、アプリ管理（中段が青）、開発・改善管理（下段が紫）の3つを確認します。
+1. 対象のスペースを指定し、「ここに管理3アプリを作ってください」と頼みます。業務管理、アプリ管理、開発・改善管理の3つを確認します。
 2. [サンプルExcel](../examples/equipment-loans.xlsx)を添え、「誰が何を借りているか分かるアプリを作りたい」と伝えます。台帳の備品番号や日付が正しく移ったか確認します。
 3. 「同じ備品の二重貸出を防ぎたい」と頼みます。同じ備品の2件目が保存されないことと、返却後に再び貸し出せることを確認します。未検証のことは未確認のまま残します。
 4. 開発・改善管理の対応から、依頼、判断理由、試験結果をたどります。アプリ管理で現行仕様を、業務管理で実際の手順を照合します。
+
+## 別のスペースにあるアプリを直すには
+
+管理3アプリは同じ通常スペースに置きます。業務アプリを別の通常スペースに作るときは、作成先と管理先をそれぞれ指定してください。同じ環境内で、アプリ管理の「App ID」が実際の業務アプリと一致することを確認します。
+
+新しいチャットに管理スペースのURLを添え、次のように頼みます。
+
+> アプリ管理から「備品貸出」をたどって、貸出中のノートパソコンだけを返却予定日順に見る一覧を追加してください。検証用のアプリだけで、データと利用範囲は変えないでください。
+
+追加先と表示順を確認し、元の対応と今回の改修が別々に残ったかを見ます。検証中だけの作業指示と、責任者が認めた利用条件は分けて伝えてください。
 
 ## JS・CSSを試す場合
 
@@ -40,5 +50,9 @@ App Standard for Kintone v1.0.0-beta.6　｜　提供元 [youtotto](https://gith
 ## 引き継ぎも試したいときだけ
 
 別のチャットで「今はどの範囲で使えますか。何が提案のままですか」と聞き、回答の根拠と原文を読み比べます。管理3アプリの閲覧・編集権限はKintone側で確認してください。
+
+## 専用アイコンを使いたい場合
+
+ZIP内の `kintone-chat-agent/assets/icons/` にある3枚を、必要に応じてアプリの設定画面から選んでください。業務管理は `business.png`、アプリ管理は `application.png`、開発・改善管理は `change.png` です。設定しなくても利用できます。
 
 [READMEに戻る](../README.md)　｜　[感想・改善提案](../CONTRIBUTING.md)

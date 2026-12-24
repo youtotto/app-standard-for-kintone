@@ -11,7 +11,7 @@ node scripts/session.mjs progress HOST SPACE
 node scripts/session.mjs verify HOST SPACE
 ```
 
-create は一度だけ。新設時に同梱のアイコン3枚を同じホストに送信し、業務管理（緑）、アプリ管理（青）、開発・改善管理（紫）に設定する。送信失敗時は自動再送しない。公開スペースなら了承後に private を public にする。中断時は同じタブの progress と実物を照合し不足だけ補う。create 成功時はアイコンの種類・ファイル名・サイズを含めて照合済み。verify は後日または復旧時の再確認用。
+create は一度だけ。設置用の設定データは展開前にSHA-256で照合する。アイコンは assets/icons/ に同梱するだけで、設置時には送信しない。公開スペースなら了承後に private を public にする。中断時は同じタブの progress と実物を照合し不足だけ補う。verify は後日または復旧時の再確認用。
 
 接続できないときは[接続方針](../SKILL.md#接続できないとき)に従う。別ブラウザの利用を本人が了承した場合も、最初は inspect のみ。
 

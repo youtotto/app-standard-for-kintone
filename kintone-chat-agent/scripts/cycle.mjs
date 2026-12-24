@@ -3,10 +3,10 @@ import {pathToFileURL} from 'node:url';
 
 // Keep the direct call and the generated page expression on the same code path.
 function readers(mode){
-  if(mode==='locate')return [readTargets];
+  if(mode==='locate'||mode==='app')return [readTargets];
   if(mode==='screen')return [readTargets,readScreen];
   if(mode==='check')return [checkCycle,readTargets];
-  throw Error('locate / screen / check');
+  throw Error('app / locate / screen / check');
 }
 
 export async function readCycle(opt){
@@ -14,14 +14,19 @@ export async function readCycle(opt){
   return run(opt,...helpers);
 }
 
-async function readTargets(opt,readScreen){
+export async function readTargets(opt,readScreen){
   const {domain,space,biz,apps,changes,id,mode}=opt;
   const guard=(ok,msg)=>{if(!ok)throw Error(msg)};
   const tab=()=>guard(location.origin==='https://'+domain&&/^\/k\/?$/.test(location.pathname)&&
     new RegExp('^#/space/'+space+'(?:[/?]|$)').test(location.hash),'指定した通常スペースを確認');
   const get=async(path,body)=>{
     tab();
-    const r=await globalThis.kintone.api('/k/v1/'+path+'.json','GET',body);
+    let r;
+    try{r=await globalThis.kintone.api('/k/v1/'+path+'.json','GET',body)}
+    catch(e){
+      const code=/^[A-Z][A-Z0-9_]{1,40}$/.test(e?.code??'')?e.code:'応答不明';
+      throw Error('GET '+path+' '+code+'。対象と閲覧権限を確認');
+    }
     tab();return r;
   };
   const valid=x=>/^[1-9]\d*$/.test(String(x))&&Number.isSafeInteger(+x);
@@ -32,7 +37,12 @@ async function readTargets(opt,readScreen){
   guard(String(sp.id)===space&&sp.isGuest===false,'通常スペースを確認');
   async function appInfo(id,name){
     const x=await get('app',{id});
-    guard(String(x.appId)===id&&String(x.spaceId)===space&&nonempty(x.name)&&(!name||x.name===name),'対象の所属と名称を確認');
+    guard(String(x.appId)===id&&nonempty(x.name)&&valid(x.spaceId),'対象の所属と名称を確認');
+    if(name)guard(String(x.spaceId)===space&&x.name===name,'管理アプリの所属と名称を確認');
+    else if(String(x.spaceId)!==space){
+      const dest=await get('space',{id:String(x.spaceId)});
+      guard(String(dest.id)===String(x.spaceId)&&dest.isGuest===false,'業務アプリの所属先が通常スペースか確認');
+    }
     return x;
   }
   const ids=[biz,apps,changes];
@@ -57,6 +67,32 @@ async function readTargets(opt,readScreen){
     guard(records?.length===1&&records[0][key]?.value===value,'同じ固定IDの記録を1件確認 '+key);
     return values(records[0],fields);
   }
+  // Only an inventory row can lead outside the management space. Never follow a stored URL.
+  async function resolve(a){
+    const app=String(a.kintone_id);
+    guard(valid(app)&&!ids.includes(app)&&!settings.some(x=>x.app===app),'業務アプリIDの重複・欠落・管理用IDとの混同');
+    guard(nonempty(a.app_key)&&nonempty(a.app_name)&&valid(a.$revision),'アプリ管理の固定ID・アプリ名・版を確認');
+    const target=[domain,app,space,...ids,a.$id,a.$revision].join(':');
+    if(opt.expected)guard(opt.expected.startsWith(target+':'),'台帳の対象または版が変更されました。再確認');
+    const info=await appInfo(app),dest=String(info.spaceId);
+    const source={app,name:info.name,space:dest,key:a.app_key,url:'https://'+domain+'/k/'+app+'/',target:target+':'+dest};
+    if(opt.expected)guard(source.target===opt.expected,'対象の所属スペースが変更されました。再確認');
+    if(a.app_name!==info.name){
+      source.nameMismatch=true;
+      guard(!readScreen&&mode!=='check','アプリ管理と実機の名称が不一致。対象を確認');
+    }
+    if(readScreen)await readScreen(source,info,get,rev,guard);
+    settings.push(source);
+  }
+  const settings=[];
+  if(mode==='app'){
+    const fields=['app_key','app_name','kintone_id'];
+    const {records}=await get('records',{app:apps,query:'$id = '+id+' limit 2',fields:[...fields,...sys]});
+    guard(records?.length===1&&String(records[0]?.$id?.value)===id,'アプリ管理の対象レコードと閲覧権限を確認');
+    const a=values(records[0],fields);
+    await resolve(a);
+    return {mode,targets:[{app:apps,id,key:a.app_key,revision:a.$revision,url:link(apps,id)}],settings};
+  }
   const current=(await get('record',{app:changes,id})).record;
   const c=values(current,['change_key','main_biz','main_app','also_apps','parent_key']);
   guard(String(c.$id)===id&&nonempty(c.change_key)&&nonempty(c.main_biz)&&nonempty(c.main_app),'対応と主対象を確認');
@@ -65,17 +101,12 @@ async function readTargets(opt,readScreen){
     return table.map(x=>x[code]).filter(nonempty);
   }
   const appKeys=distinct([c.main_app,...extra(c.also_apps,'also_app_id')]);
-  const bs=[c.main_biz],inventoryRows=[],businessRows=[],settings=[];
+  const bs=[c.main_biz],inventoryRows=[],businessRows=[];
   for(const key of appKeys){
     const a=await one(apps,'app_key',key,inventory);
     inventoryRows.push(a);
     bs.push(a.main_biz,...extra(a.also_biz,'also_biz_id'));
-    const app=String(a.kintone_id);
-    guard(valid(app)&&!ids.includes(app)&&!settings.some(x=>x.app===app),'業務アプリIDの重複・欠落・管理用IDとの混同');
-    const info=await appInfo(app);
-    const source={app,name:info.name,url:'https://'+domain+'/k/'+app+'/'};
-    if(readScreen)await readScreen(source,info,get,rev,guard);
-    settings.push(source);
+    await resolve(a);
   }
   const bizKeys=distinct(bs);
   for(const b of bizKeys)businessRows.push(await one(biz,'biz_key',b,['biz_key']));
@@ -183,9 +214,9 @@ async function checkCycle(opt,readTargets){
 }
 
 export function cycleExpression(mode,domain,...args){
-  if(!['locate','screen','check'].includes(mode)||!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.cybozu\.com$/.test(domain)||
+  if(!['app','locate','screen','check'].includes(mode)||!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.cybozu\.com$/.test(domain)||
       args.length!==5||args.some(x=>!/^[1-9]\d*$/.test(x)||!Number.isSafeInteger(+x))||new Set(args.slice(1,4)).size!==3)
-    throw Error('locate|screen|check DOMAIN SPACE 業務管理ID アプリ管理ID 開発改善管理ID 対応レコード番号');
+    throw Error('app|locate|screen|check DOMAIN 管理SPACE 業務管理ID アプリ管理ID 開発改善管理ID レコード番号');
   const [space,biz,apps,changes,id]=args.map(String);
   const cfg=JSON.stringify({mode,domain,space,biz,apps,changes,id});
   const [run,...helpers]=readers(mode);

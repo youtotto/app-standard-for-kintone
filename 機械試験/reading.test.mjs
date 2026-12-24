@@ -104,7 +104,7 @@ test('host, hash and ids are checked before reading and the tab is checked after
   f.location.hash='#/space/7';f.hooks.before=()=>{f.location.origin='https://other.cybozu.com'};
   await assert.rejects(f.run(),/スペース/);assert.equal(f.calls.length,1);
 });
-test('guest space, wrong management name and cross-space targets stop',async()=>{
+test('guest space, wrong management name and unverified cross-space targets stop',async()=>{
   const f=fixture();f.hooks.before=p=>p==='space'?{id:'7',isGuest:true}:null;await assert.rejects(f.run(),/スペース/);
   f.hooks.before=(p,b)=>p==='app'&&b.id==='101'?{appId:'101',name:'別の管理',spaceId:'7'}:null;await assert.rejects(f.run(),/名称/);
   f.hooks.before=(p,b)=>p==='app'&&b.id==='202'?{appId:'202',name:'別のアプリ',spaceId:'17'}:null;
@@ -201,4 +201,36 @@ test('停止は適用日不明でも参照先を返し、判断の確認を促�
   const f=fixture();f.c.readiness='停止';
   const r=await f.run();assert.equal(r.related[0].reason,'停止');
   assert.match(r.warnings.join(),/適用日/);
+});
+
+test('別々の通常スペースにある主・副対象へ台帳から到達し、関連履歴は管理先で確認',async()=>{
+  for(const mode of ['locate','screen','check']){
+    const f=fixture();
+    f.hooks.before=(p,b)=>{
+      if(p==='space')return {id:b.id,isGuest:false};
+      if(p==='app'&&['201','202'].includes(b.id))return {appId:b.id,name:names[b.id],spaceId:b.id==='201'?'9':'17'};
+    };
+    f.rows['103'].push(change(5,{readiness:'一部停止',effective_on:'2026-12-24'}));
+    const r=await f.run(mode);
+    assert.deepEqual(r.settings.map(x=>[x.app,x.space,x.key]),[['201','9','A-1'],['202','17','A-2']]);
+    assert.equal(r.settings[1].target,host+':202:7:101:102:103:2:3:17');
+    if(mode==='screen')assert.equal(r.settings[1].guide.fields[0][1],'種類');
+    if(mode==='check')assert.equal(r.related[0].reason,'一部停止');
+    assert.ok(!f.calls.some(x=>x.path==='apps'||(x.path.startsWith('record')&&Number(x.body.app)>103)));
+  }
+});
+test('管理先の分散・所属なし・ゲスト・閲覧不可・名称相違は設定を読み進めない',async()=>{
+  for(const bad of ['management','none','guest','denied','name']){
+    const f=fixture();
+    f.hooks.before=(p,b)=>{
+      if(p==='app'&&b.id==='102'&&bad==='management')return {appId:'102',name:'アプリ管理',spaceId:'17'};
+      if(p==='app'&&b.id==='201')return {appId:'201',name:bad==='name'?'別名':names['201'],spaceId:bad==='none'?null:'17'};
+      if(p==='space'&&b.id==='17'){
+        if(bad==='denied')throw {code:'GAIA_NO01',message:'secret'};
+        return {id:'17',isGuest:bad==='guest'};
+      }
+    };
+    await assert.rejects(f.run('screen'),/所属|権限|名称/);
+    assert.ok(!f.calls.some(x=>x.path.startsWith('app/')));
+  }
 });

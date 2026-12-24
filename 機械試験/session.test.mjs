@@ -38,15 +38,8 @@ test('verify catches each configured view and related filter change with no writ
 });
 function fixture(options={}){
   const calls=[],draft={},live={},location={origin:'https://'+host,pathname:'/k/',hash:'#/space/7/thread/8'};
-  const uploads=[];
-  const context=vm.createContext({location,setTimeout:f=>f(),Blob,Response,DecompressionStream,atob,FormData,
-    fetch:async(url,init)=>{
-      const file=init.body.get('file');
-      uploads.push({file,url,init});
-      if(options.upload)return options.upload({location,uploads});
-      return {ok:true,json:async()=>({fileKey:'upload-'+uploads.length})};
-    },
-    kintone:{getRequestToken:()=>'test-only-token',api:async(url,method,payload)=>{
+  const context=vm.createContext({location,crypto,setTimeout:f=>f(),Blob,Response,DecompressionStream,atob,
+    kintone:{api:async(url,method,payload)=>{
     const body=clone(payload);
     assert.match(url,/^\/k\/v1\/[a-z/]+\.json$/);
     const path=url.slice(6,-5);
@@ -88,18 +81,13 @@ function fixture(options={}){
         assert.ok(!item.properties[field.code]);item.properties[field.code]=field;
       }
     }else{
-      if(path==='preview/app/settings'){
-        const match=/^upload-(\d+)$/.exec(body.icon?.file?.fileKey);
-        assert.ok(match);assert.equal(body.icon.type,'FILE');
-        const {file}=uploads[Number(match[1])-1];
-        item.icon={type:'FILE',file:{name:file.name,size:String(file.size),fileKey:'download-only'}};
-      }
+      if(path==='preview/app/settings')assert.ok(!Object.hasOwn(body,'icon'));
       for(const key of ['titleField','layout','views','actions','reports','enableDuplicateRecord'])if(Object.hasOwn(body,key))item[key]=body[key];
     }
     return {revision:item.revision=String(Number(item.revision)+1)};
   }}});
   const run=(cmd='inspect',ok=approval)=>vm.runInContext(pageExpression(cmd,host,7,cmd==='create'?ok:undefined),context);
-  return {run,uploads,calls,live,context,location,writes:()=>calls.filter(r=>r.method!=='GET')};
+  return {run,calls,live,context,location,writes:()=>calls.filter(r=>r.method!=='GET')};
 }
 test('inspect paginates via native arrays, limits output and never writes',async()=>{
   const extra=Array.from({length:100},(_,i)=>({appId:String(i+1),name:'他の業務',spaceId:'7'}));
@@ -249,82 +237,70 @@ test('a missing preview filter stops the change application before final deploym
  assert.ok(!f.live['63'].actions);
 });
 
-test('only new apps receive their own original PNGs through same-origin session uploads',async()=>{
+test('管理3アプリは同梱のPNGを送信せず作成。手動設定済みアイコンも変更しない',async()=>{
   const f=fixture();
-  for(const cmd of ['inspect','progress','verify']){
-    assert.doesNotMatch(pageExpression(cmd,host,7),/getRequestToken|__REQUEST_TOKEN__|fetch\(/);
-    await f.run(cmd);
+  for(const cmd of ['inspect','create','verify','progress']){
+    const expr=pageExpression(cmd,host,7,cmd==='create'?approval:undefined);
+    assert.doesNotMatch(expr,/getRequestToken|__REQUEST_TOKEN__|FormData|fetch\(|\.png|uploadFile|fileKey/);
+    assert.ok(Buffer.byteLength(expr)<32000);
   }
-  assert.equal(f.uploads.length,0);
   const result=await f.run('create');
-  assert.ok(result.ok,JSON.stringify(result));
-  assert.equal(f.uploads.length,3);
-  for(const [i,name] of ['business.png','application.png','change.png'].entries()){
-    const {file,url,init}=f.uploads[i];
-    assert.equal(url,'https://'+host+'/k/v1/file.json');
-    assert.equal(init.method,'POST');assert.equal(init.mode,'same-origin');
-    assert.equal(init.credentials,'same-origin');assert.equal(init.redirect,'error');
-    assert.equal(init.headers['X-Requested-With'],'XMLHttpRequest');
-    assert.deepEqual(Object.keys(init.headers),['X-Requested-With']);
-    assert.deepEqual([...init.body.keys()],['__REQUEST_TOKEN__','file']);
-    assert.equal(init.body.get('__REQUEST_TOKEN__'),'test-only-token');
-    assert.equal(file.type,'image/png');assert.equal(file.name,name);
-    assert.deepEqual(Buffer.from(await file.arrayBuffer()),readFileSync(new URL('../kintone-chat-agent/assets/icons/'+name,import.meta.url)));
-    assert.equal(f.live[61+i].icon.file.name,name);
-  }
-  assert.doesNotMatch(JSON.stringify([result,await f.run('progress')]),/test-only-token|upload-|download-only|fileKey/);
+  assert.ok(result.ok,result.reason);
+  const writes=f.writes().filter(c=>c.path==='preview/app/settings');
+  assert.deepEqual(writes.map(c=>c.body.theme),['GREEN','BLUE','WHITE']);
+  assert.ok(writes.every(x=>!('icon' in x.body)));
+  f.live['61'].icon={type:'FILE',file:{name:'my-icon.png'}};
+  const before=f.writes().length;
   assert.ok((await f.run('verify')).ok);
-  assert.equal((await f.run('create')).ok,false);assert.equal(f.uploads.length,3);
+  assert.equal((await f.run('create')).ok,false);
+  assert.equal(f.live['61'].icon.file.name,'my-icon.png');
+  assert.equal(f.writes().length,before);
 });
-test('no upload on existing apps, approval mismatch or lack of session support',async()=>{
+test('パッケージには元の3枚が残り、設置用データはアプリ定義だけ',async()=>{
+  for(const name of ['business','application','change']){
+    const data=readFileSync(new URL('../kintone-chat-agent/assets/icons/'+name+'.png',import.meta.url));
+    assert.equal(data.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+  }
+  const {gunzipSync}=await import('node:zlib');
+  for(const cmd of ['create','verify']){
+    const code=pageExpression(cmd,host,7,cmd==='create'?approval:undefined);
+    const data=code.match(/"data":"([A-Za-z0-9+/=]+)"/)[1];
+    assert.deepEqual(JSON.parse(gunzipSync(Buffer.from(data,'base64'))),plan);
+  }
+});
+test('対象の違い・既存アプリの検出は書き込み前に停止',async()=>{
   for(const opts of [{extra:[{appId:'99',spaceId:'7',name:'業務管理'}]},{space:{isPrivate:false}}]){
     const f=fixture(opts);
     assert.equal((await f.run('create')).ok,false);
-    assert.equal(f.uploads.length,0);assert.equal(f.writes().length,0);
-  }
-  const f=fixture();delete f.context.kintone.getRequestToken;
-  assert.equal((await f.run('create')).ok,false);assert.equal(f.uploads.length,0);
-  assert.equal(f.writes().length,0);assert.equal((await f.run()).ok,true);
-});
-test('missing or inaccessible CSRF value never causes an upload or exposes error details',async()=>{
-  for(const get of [()=>'',()=>null,()=>{throw Error('private body')}]){
-    const f=fixture();f.context.kintone.getRequestToken=get;
-    const r=await f.run('create');assert.equal(r.ok,false);
-    assert.doesNotMatch(JSON.stringify(r),/private body/);
-    assert.equal(f.writes().length,0);assert.equal(f.uploads.length,0);
-  }
-});
-test('uncertain upload stops, redacts secrets and never automatically retries',async()=>{
-  for(const upload of [
-    ()=>{throw Error('test-only-token')},()=>({ok:false,status:403}),
-    ()=>({ok:true,json:async()=>({fileKey:''})}),()=>({ok:true,json:async()=>{throw Error('private body')}})
-  ]){
-    const f=fixture({upload});
-    const result=await f.run('create');
-    assert.equal(result.ok,false);assert.match(result.reason,/アイコン/);
-    assert.doesNotMatch(JSON.stringify(result),/test-only-token|private body/);
-    assert.equal(result.progress.state,'interrupted');assert.equal(result.progress.last.path,'file');
-    assert.equal((await f.run('create')).ok,false);assert.equal(f.uploads.length,1);
     assert.equal(f.writes().length,0);
   }
 });
-test('navigation during upload blocks writing the app, partial installs retain only prior IDs',async()=>{
-  for(const n of [1,2,3]){
-    const f=fixture({upload:({location,uploads})=>{
-      if(uploads.length===n)location.hash='#/space/77';
-      return {ok:true,json:async()=>({fileKey:'upload-'+uploads.length})};
-    }});
-    const result=await f.run('create');assert.equal(result.ok,false);
-    assert.equal(f.uploads.length,n);
-    assert.equal(f.writes().filter(r=>r.path==='preview/app').length,n-1);
-    assert.deepEqual(clone(result.progress.ids),['61','62'].slice(0,n-1));
+test('データ欠損・改変・照合不能ならAPIを呼ばない',async()=>{
+  for(const cmd of ['create','verify']){
+    const code=pageExpression(cmd,host,7,cmd==='create'?approval:undefined);
+    for(const damaged of [code.replace(/"data":"..../,'"data":"'),code.replace(/"data":"..../,'"data":"AAAA'),
+      code.replace(/"sha":"[a-f0-9]+"/,'"sha":"0"')]){
+      const f=fixture(),r=await vm.runInContext(damaged,f.context);
+      assert.equal(r.ok,false);assert.equal(f.calls.length,0);assert.equal(r.progress.state,'unknown');
+    }
   }
 });
-test('a missing, swapped or truncated live icon cannot be reported as installed',async()=>{
-  for(const icon of [{type:'PRESET'}, {type:'FILE',file:{name:'business.png',size:'1'}},
-    {type:'FILE',file:{name:'change.png',size:'25660'}}]){
-    const f=fixture({before:({path,live})=>{if(path==='app/settings')live['61'].icon=icon}});
-    const r=await f.run('create');assert.equal(r.ok,false);
-    assert.match(r.reason,/アイコン/);assert.equal(r.progress.state,'interrupted');
+test('展開機能や照合機能のない環境でも事前照会はできるが作成しない',async()=>{
+  for(const name of ['DecompressionStream','crypto']){
+    const f=fixture();delete f.context[name];
+    assert.ok((await f.run()).ok);assert.equal((await f.run('create')).ok,false);
+    assert.equal(f.writes().length,0);
+  }
+});
+test('作成前にタブが変わると後続を止め、完了したIDだけ保持',async()=>{
+  for(const n of [1,2,3]){
+    let f;
+    f=fixture({before:({path,location,live})=>{
+      if(path==='apps'&&Object.keys(live).length===n-1)location.hash='#/space/77';
+    }});
+    const r=await f.run('create');
+    assert.equal(r.ok,false);
+    assert.equal(f.writes().filter(w=>w.path==='preview/app').length,n-1);
+    assert.deepEqual(clone(r.progress.ids),['61','62'].slice(0,n-1));
   }
 });

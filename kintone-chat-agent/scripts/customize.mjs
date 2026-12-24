@@ -4,7 +4,28 @@ import {basename} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {Script} from 'node:vm';
 import {createHash} from 'node:crypto';
-import {uploadFile} from './session.mjs';
+import {readTargets} from './cycle.mjs';
+
+async function uploadFile(checkTab,{name,blob},label){
+  checkTab();
+  try{
+    const form=new FormData();
+    const csrf=globalThis.kintone.getRequestToken();
+    if(typeof csrf!=='string'||!csrf.trim())throw Error();
+    form.append('__REQUEST_TOKEN__',csrf);
+    form.append('file',blob,name);
+    const res=await fetch(location.origin+'/k/v1/file.json',{
+      method:'POST',mode:'same-origin',credentials:'same-origin',redirect:'error',
+      headers:{'X-Requested-With':'XMLHttpRequest'},body:form
+    });
+    if(!res.ok)throw Error();
+    const {fileKey}=await res.json();
+    if(typeof fileKey!=='string'||!fileKey.trim())throw Error();
+    return {type:'FILE',file:{fileKey}};
+  }catch{
+    throw Error(label+'の送信失敗または結果不明 '+name+'。再送せず進捗と権限を確認');
+  }
+}
 
 function localFile(spec){
   const m=/^(desktop|mobile):(add|replace):(.+)$/.exec(spec);
@@ -19,7 +40,7 @@ function localFile(spec){
 }
 
 // The expression runs in the designated ordinary space tab only. Never return keys or URL parameters.
-async function customize({command,host,space,app,revision,scope,files,receipt},send){
+async function customize({command,host,space,app,revision,scope,files,receipt,via},send,lookup){
   const result={command,host,space,app,ok:false,step:'target',writeStarted:false};
   const check=(ok,msg)=>{if(!ok)throw Error(msg)};
   const tab=()=>check(location.origin==='https://'+host&&/^\/k\/?$/.test(location.pathname)&&
@@ -34,6 +55,14 @@ async function customize({command,host,space,app,revision,scope,files,receipt},s
     }
   }
   const target=async()=>{
+    if(via){
+      tab();
+      const {settings:[a]}=await lookup(via);
+      tab();
+      check(a.app===app&&a.target===via.expected&&!a.nameMismatch,'台帳と対象アプリのID・所属・名称を確認');
+      result.name=a.name;result.appSpace=a.space;
+      return;
+    }
     const a=await api('app',{id:app});
     check(String(a.appId)===app&&String(a.spaceId)===space,'対象アプリとスペースが不一致');
     result.name=a.name;
@@ -69,7 +98,7 @@ async function customize({command,host,space,app,revision,scope,files,receipt},s
   }
   async function ticket(live,draft){
     // A consistency check, not a substitute for the user's deployment approval.
-    const snapshot=[host,space,app,live.revision,draft.revision,live.view,draft.view];
+    const snapshot=[host,space,app,...(via?[via.expected]:[]),live.revision,draft.revision,live.view,draft.view];
     return live.revision+'-'+draft.revision+'-'+await digest(new TextEncoder().encode(JSON.stringify(snapshot)));
   }
   function start(key){
@@ -84,7 +113,10 @@ async function customize({command,host,space,app,revision,scope,files,receipt},s
     result.step='inspect';
     const live=await read(false),draft=await read(true);
     result.live=summary(live);result.draft=summary(draft);
-    if(command==='inspect')return {...result,ok:true};
+    if(command==='inspect'){
+      if(via)await target();
+      return {...result,ok:true};
+    }
     if(command==='stage'){
       check(live.revision===revision&&draft.revision===revision&&same(live.view,draft.view),
         '未反映の編集または設定版の差異あり');
@@ -110,7 +142,8 @@ async function customize({command,host,space,app,revision,scope,files,receipt},s
       result.changes=changes.map(({blob,...info})=>info);
       await target();
       start(revision);
-      for(const change of changes){
+      for(const [i,change] of changes.entries()){
+        if(via&&i>0)await target();
         result.step='upload '+change.name;
         payload[change.device][change.kind][change.pos]=await send(tab,change,'JS/CSS');
       }
@@ -122,6 +155,7 @@ async function customize({command,host,space,app,revision,scope,files,receipt},s
       const actual=await read(true),current=await read(false);
       check(saved!==revision&&actual.revision===saved&&same(actual.view,view)&&
         current.revision===revision&&same(current.view,live.view),'保存後の設定に差異あり');
+      if(via)await target();
       return {...result,ok:true,step:'staged',draft:summary(actual),receipt:await ticket(current,actual)};
     }
     check(command==='deploy'&&draft.revision!==live.revision&&receipt===await ticket(live,draft),
@@ -139,6 +173,7 @@ async function customize({command,host,space,app,revision,scope,files,receipt},s
         const after=await read(false),next=await read(true);
         check(same(after.view,draft.view)&&same(next.view,draft.view)&&after.revision===next.revision&&
           after.revision!==live.revision,'運用設定に差異あり');
+        if(via)await target();
         return {...result,ok:true,step:'deployed',live:summary(after),draft:summary(next)};
       }
       check(status==='PROCESSING','反映失敗または状態不明');
@@ -151,10 +186,20 @@ async function customize({command,host,space,app,revision,scope,files,receipt},s
 }
 
 export function expression(command,host,space,app,...args){
-  space=String(space);app=String(app);
+  space=String(space);
+  const expected=String(app),parts=expected.split(':');
+  const bound=parts.length!==1;
+  if(bound&&parts.shift()!==host)throw Error('アプリ管理とホストが不一致');
+  app=parts[0];
+  if(bound&&(parts.length!==8||parts[1]!==space||new Set([app,...parts.slice(2,5)]).size!==4||
+      !parts.every(s=>/^[1-9]\d*$/.test(s)&&Number.isSafeInteger(+s))))throw Error('アプリ管理から取得した target を確認');
   if(!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.cybozu\.com$/.test(host??'')||
     ![space,app].every(s=>/^[1-9]\d*$/.test(s)&&Number.isSafeInteger(Number(s))))throw Error('HOST SPACE APP を確認');
   const options={command,host,space,app};
+  if(bound){
+    const [,,biz,apps,changes,id]=parts;
+    options.via={mode:'app',domain:host,space,biz,apps,changes,id,expected};
+  }
   if(command==='stage'){
     const [revision,scope,...specs]=args;
     if(!/^\d+$/.test(revision)||!['ADMIN','ALL'].includes(scope)||!specs.length)
@@ -167,7 +212,8 @@ export function expression(command,host,space,app,...args){
     if(args.length!==1||!/^\d+-\d+-[a-f0-9]{64}$/.test(args[0]))throw Error('deploy HOST SPACE APP RECEIPT');
     options.receipt=args[0];
   }else if(command!=='inspect'||args.length)throw Error('inspect HOST SPACE APP');
-  const extra=command==='stage'?','+uploadFile.toString():'';
+  const upload=command==='stage'?uploadFile.toString():'null';
+  const extra=bound?','+upload+','+readTargets.toString():command==='stage'?','+upload:'';
   return ('('+customize.toString()+')('+JSON.stringify(options)+extra+')').replace(/\r\n?/g,'\n');
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){

@@ -1,3 +1,4 @@
+import {cycleExpression} from '../kintone-chat-agent/scripts/cycle.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {runInNewContext} from 'node:vm';
@@ -164,4 +165,68 @@ test('deployment failure, timeout or wrong live configuration cannot report succ
     const f=setup(t),r=await f.stage(f.add);change(f);
     assert.equal((await f.deploy(r.receipt)).ok,false);assert.equal(f.writes().length,2);
   }
+});
+
+// No change record is required to reach an existing application.
+function registry(t){
+  const f=setup(t),api=f.env.kintone.api;
+  f.space='17';f.rev='6';f.link='23';f.meta=[];
+  f.env.kintone.api=async(url,method,b)=>{
+    if(method==='GET'){
+      const names={'101':'業務管理','102':'アプリ管理','103':'開発・改善管理'};
+      if(url==='/k/v1/app.json'&&names[b.id])return {appId:b.id,spaceId:'7',name:names[b.id]};
+      if(url==='/k/v1/space.json')return {id:b.id,isGuest:b.id!=='7'&&!!f.guest};
+      if(url==='/k/v1/records.json'){
+        assert.equal(b.app,'102');assert.equal(b.query,'$id = 12 limit 2');
+        assert.deepEqual([...b.fields],['app_key','app_name','kintone_id','$id','$revision']);
+        f.meta.push(b);
+        if(f.denied)throw {code:'GAIA_NO01',message:'secret'};
+        const row={$id:{value:'12'},$revision:{value:f.rev},app_key:{value:'A-X'},
+          app_name:{value:f.name??'例'},kintone_id:{value:f.link}};
+        return {records:f.missing?[]:[row]};
+      }
+    }
+    return api(url,method,b);
+  };
+  f.lookup=async()=> (await f.run(cycleExpression('app',host,'7','101','102','103','12'))).settings[0];
+  f.route=(cmd,key,...args)=>f.run(expression(cmd,host,'7',key,...args));
+  return f;
+}
+test('アプリ管理の1件から直接、別スペースの実体を特定し、照会・JS/CSS下書き・反映まで照合',async t=>{
+  const f=registry(t),a=await f.lookup();
+  assert.equal(a.space,'17');assert.equal(a.url,origin+'/k/23/');assert.equal(a.key,'A-X');
+  assert.equal((await f.route('inspect',a.target)).appSpace,'17');
+  assert.equal(f.writes().length+f.uploads.length,0);
+  const r=await f.route('stage',a.target,'4','ADMIN',f.add,f.style);
+  assert.ok(r.ok,r.reason);assert.equal(f.uploads.length,2);assert.equal(f.writes().length,1);
+  const done=await f.route('deploy',a.target,r.receipt);
+  assert.ok(done.ok,done.reason);assert.equal(f.writes().length,2);
+  assert.equal(f.writes()[1].body.apps[0].app,'23');
+  assert.doesNotMatch(JSON.stringify(done),/fixture-token|fileKey|do-not-echo/);
+});
+test('台帳の差異、別ホスト、管理スペース違い、ゲスト、権限不足は送信前に停止',async t=>{
+  for(const change of [f=>f.rev='7',f=>f.link='24',f=>f.link='103',f=>f.space='18',f=>f.guest=true,
+    f=>f.denied=true,f=>f.missing=true,f=>f.name='別名',f=>f.env.location.hash='#/space/17']){
+    const f=registry(t),a=await f.lookup();change(f);
+    const r=await f.route('stage',a.target,'4','ADMIN',f.add);
+    assert.equal(r.ok,false);assert.equal(f.uploads.length+f.writes().length,0);
+    assert.doesNotMatch(JSON.stringify(r),/secret/);
+    assert.throws(()=>expression('inspect','other.cybozu.com','7',a.target));
+    assert.throws(()=>expression('inspect',host,'17',a.target));
+  }
+});
+test('アップロード中のリンク変更で保存を止め、下書き後の変更でも運用反映しない',async t=>{
+  const f=registry(t),a=await f.lookup();
+  f.onUpload=()=>{f.link='35';return {ok:true,json:async()=>({fileKey:'one'})}};
+  const r=await f.route('stage',a.target,'4','ADMIN',f.add,f.style);
+  assert.equal(f.uploads.length,1);
+  assert.ok(r.writeStarted&&!r.ok&&!r.receipt);assert.equal(f.writes().length,0);
+  const g=registry(t),b=await g.lookup();
+  const stage=await g.route('stage',b.target,'4','ADMIN',g.add);
+  assert.ok(stage.ok);g.rev='7';
+  for(const ref of [b.target,(await g.lookup()).target]){
+    const done=await g.route('deploy',ref,stage.receipt);
+    assert.equal(done.ok,false);
+  }
+  assert.equal(g.writes().length,1);
 });

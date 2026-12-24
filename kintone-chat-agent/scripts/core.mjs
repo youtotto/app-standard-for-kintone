@@ -79,7 +79,7 @@ export function createManager(plan, wait, catalog=spaceCatalog) {
     }
   }
   const shape=rows=>rows.map(r=>[r.type,r.code||r.elementId||'',shape(r.layout||r.fields||[])]);
-  async function audit(api,ids,files){
+  async function audit(api,ids){
     const result=[];
     for(const [i,p] of bind(ids).entries()){
       const app=ids[i],read=path=>api('app/'+path,'GET',{app});
@@ -100,12 +100,6 @@ export function createManager(plan, wait, catalog=spaceCatalog) {
       }
       verifyActions(p,actions,app);
       if(p.report)check((await read('reports')).reports[p.report.name]?.chartType===p.report.chartType,'グラフの差異');
-      if(files){
-        const file=settings.icon?.file;
-        check(settings.icon?.type==='FILE'&&file?.name===files[i].name&&
-          Number(file.size)===files[i].blob.size,'反映後のアイコンを確認 '+p.name);
-        await empty(api,app);
-      }
       result.push({app,name:p.name,revision:fields.revision});
     }
     return result;
@@ -124,18 +118,17 @@ export function createManager(plan, wait, catalog=spaceCatalog) {
     }
     throw Error('反映待ち。再送せず状態を確認 '+app);
   }
-  async function run({api,install,domain,space,command,mode='standard',approval,openLog}){
+  async function run({api,domain,space,command,mode='standard',approval,openLog}){
     check(mode==='standard','標準版のみ対応');
     check(['create','verify'].includes(command),'操作不明');
     const info=await inspect(api,space);
     const matches=names.map(n=>info.candidates.filter(c=>c.name===n));
     if(command==='verify'){
       check(matches.every(m=>m.length===1),'同名の3アプリを一意に特定できません');
-      return audit(api,matches.map(m=>m[0].app),false);
+      return audit(api,matches.map(m=>m[0].app));
     }
     check(!info.candidates.length,'類似名の既存アプリがあります。新設を中止');
     check(approval===[domain,info.space,info.thread,info.private?'private':'public',mode].join('/'),'作成先・公開区分・モードを再確認');
-    check(install?.files?.length===plan.length&&typeof install.upload==='function','同梱アイコンを確認');
     const log=openLog(),ids=[],revs=[];
     const write=async (path,method,data)=>{
       log({stage:'before',path,app:data?.app||data?.apps?.[0]?.app,name:data?.name,method});
@@ -152,10 +145,6 @@ export function createManager(plan, wait, catalog=spaceCatalog) {
     for(const [i,item] of plan.entries()){
       const latest=await inspect(api,space);
       unchanged(latest);
-      log({stage:'before',path:'file',method:'POST'});
-      const icon=await install.upload(i);
-      log({stage:'after',path:'file',method:'POST'});
-      unchanged(await inspect(api,space));
       const r=await write('preview/app','POST',{name:item.name,space:info.space,thread:info.thread});
       const app=id(r.app);
       check(!ids.includes(app),'ID重複');ids.push(app);
@@ -166,7 +155,7 @@ export function createManager(plan, wait, catalog=spaceCatalog) {
       const rn=sys(draft.properties,'RECORD_NUMBER');
       if(rn!==p.number)rev=revision(await write('preview/app/form/fields','PUT',{app,revision:rev,properties:{[rn]:{type:'RECORD_NUMBER',code:p.number,label:p.numberLabel}}}));
       rev=revision(await write('preview/app/form/fields','POST',{app,revision:rev,properties:p.properties}));
-      rev=revision(await write('preview/app/settings','PUT',{app,revision:rev,titleField:{selectionMode:'MANUAL',code:p.title},enableDuplicateRecord:p.enableDuplicateRecord,description:p.description,icon,theme:['GREEN','BLUE','WHITE'][i]}));
+      rev=revision(await write('preview/app/settings','PUT',{app,revision:rev,titleField:{selectionMode:'MANUAL',code:p.title},enableDuplicateRecord:p.enableDuplicateRecord,description:p.description,theme:['GREEN','BLUE','WHITE'][i]}));
       await deploy(tracked,app,rev);
       const live=await api('app/form/fields','GET',{app});
       verifyFields(p.properties,live.properties);
@@ -199,7 +188,7 @@ export function createManager(plan, wait, catalog=spaceCatalog) {
       log({stage:'configured',app});
     }
     unchanged(await inspect(api,space));
-    const result=await audit(api,ids,install.files);
+    const result=await audit(api,ids);
     log({stage:'checked',ids});return result;
   }
   return {run};

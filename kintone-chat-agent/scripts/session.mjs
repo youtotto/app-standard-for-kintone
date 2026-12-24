@@ -1,63 +1,14 @@
 // Generates a page expression offline. No network, credentials or browser automation in Node.
 import {gzipSync} from 'node:zlib';
+import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {createManager,spaceCatalog} from './core.mjs';
 
 const plan=JSON.parse(readFileSync(new URL('../assets/plan.json',import.meta.url),'utf8'));
 
-// Static assets are bundled offline. Read-only commands never include the upload function or images.
-function installerData(){
-  const icons={};
-  for(const token of ['@business','@application','@change']){
-    const name=token.slice(1)+'.png';
-    const bytes=readFileSync(new URL('../assets/icons/'+name,import.meta.url));
-    if(bytes.length>800000||bytes.subarray(0,8).toString('hex')!=='89504e470d0a1a0a')
-      throw Error('同梱アイコンの形式・サイズを確認 '+name);
-    icons[token]={name,data:bytes.toString('base64')};
-  }
-  return gzipSync(JSON.stringify({plan,icons}),{level:9}).toString('base64');
-}
-
-export async function uploadFile(checkTab,{name,blob},label){
-  checkTab();
-  try{
-    const form=new FormData();
-    const csrf=globalThis.kintone.getRequestToken();
-    if(typeof csrf!=='string'||!csrf.trim())throw Error();
-    form.append('__REQUEST_TOKEN__',csrf);
-    form.append('file',blob,name);
-    const res=await fetch(location.origin+'/k/v1/file.json',{
-      method:'POST',mode:'same-origin',credentials:'same-origin',redirect:'error',
-      headers:{'X-Requested-With':'XMLHttpRequest'},body:form
-    });
-    if(!res.ok)throw Error();
-    const {fileKey}=await res.json();
-    if(typeof fileKey!=='string'||!fileKey.trim())throw Error();
-    return {type:'FILE',file:{fileKey}};
-  }catch{
-    throw Error(label+'の送信失敗または結果不明 '+name+'。再送せず進捗と権限を確認');
-  }
-}
-
-// Only data is compressed. Decode all three images before creating anything.
-async function prepareInstall(data,checkTab,send){
-  if(typeof globalThis.kintone.getRequestToken!=='function'||typeof fetch!=='function'||
-     typeof FormData!=='function'||typeof DecompressionStream!=='function')
-    throw Error('このタブではアイコン付きの初期構築を実行できません');
-  const decode=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
-  const stream=new Blob([decode(data)]).stream().pipeThrough(new DecompressionStream('gzip'));
-  const {plan,icons}=await new Response(stream).json();
-  const files=plan.map(({token})=>{
-    const {name,data}=icons[token];
-    return {name,blob:new Blob([decode(data)],{type:'image/png'})};
-  });
-  const upload=i=>send(checkTab,files[i],'アイコン');
-  return {plan,upload,files};
-}
-
 // Runs only in the authorized Kintone space tab.
-async function inSpace({command,domain,space,approval},catalog,design,manager,prepare,send){
+async function inSpace({command,domain,space,approval},catalog,design,manager){
   const key=Symbol.for('kintone-chat-agent.progress.'+space);
   const checkTab=()=>{
     if(location.origin!=='https://'+domain || !/^\/k\/?$/.test(location.pathname) ||
@@ -107,9 +58,18 @@ async function inSpace({command,domain,space,approval},catalog,design,manager,pr
       const info=await catalog(design).inspect(api,space);
       return {command,ok:true,result:{domain,...info},progress:progress()};
     }
-    const install=command==='create'?await prepare(design,checkTab,send):null;
-    const engine=manager(install?.plan??design,ms=>new Promise(resolve=>setTimeout(resolve,ms)),catalog);
-    const result=await engine.run({api,install,domain,space,command,approval,mode:'standard',
+    // Decode data only. Reject damaged or incomplete transfers before touching Kintone.
+    if(typeof DecompressionStream!=='function'||!globalThis.crypto?.subtle)
+      throw Error('設置データの展開・照合ができません');
+    const bytes=Uint8Array.from(atob(design.data),c=>c.charCodeAt(0));
+    const hash=await crypto.subtle.digest('SHA-256',bytes);
+    if(Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,'0')).join('')!==design.sha)
+      throw Error('設置データが不一致。書き込み前に停止');
+    const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+    const plan=await new Response(stream).json();
+    checkTab();
+    const engine=manager(plan,ms=>new Promise(resolve=>setTimeout(resolve,ms)),catalog);
+    const result=await engine.run({api,domain,space,command,approval,mode:'standard',
       openLog:()=>{const write=openLog();started=true;return write}});
     return {command,ok:true,result,progress:progress()};
   }catch(e){
@@ -128,10 +88,13 @@ export function pageExpression(command,domain,space,approval){
       throw Error('対象ドメイン、スペース、スレッド、公開区分、標準版指定を照合してください');
   }else if(approval!==undefined)throw Error('読み取りに作成引数は不要です');
   const options=JSON.stringify({command,domain,space:String(space),approval});
-  const design=command==='inspect'?plan.map(({name})=>({name})):command==='create'?installerData():plan;
-  const parts=command==='progress'?[]:[spaceCatalog.toString(),JSON.stringify(design)];
-  if(command==='verify'||command==='create')parts.push(createManager.toString());
-  if(command==='create')parts.push(prepareInstall.toString(),uploadFile.toString());
+  const parts=[];
+  if(command==='inspect')parts.push(spaceCatalog.toString(),JSON.stringify(plan.map(({name})=>({name}))));
+  if(command==='verify'||command==='create'){
+    const bytes=gzipSync(JSON.stringify(plan),{level:9});
+    const packed={data:bytes.toString('base64'),sha:createHash('sha256').update(bytes).digest('hex')};
+    parts.push(spaceCatalog.toString(),JSON.stringify(packed),createManager.toString());
+  }
   const args=parts.map(x=>','+x).join('');
   return ('('+inSpace.toString()+')('+options+args+')').replace(/\r\n?/g,'\n').replaceAll('\u2007','\\u2007');
 }
