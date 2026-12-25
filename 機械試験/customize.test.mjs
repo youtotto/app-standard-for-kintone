@@ -176,9 +176,10 @@ function registry(t){
       const names={'101':'業務管理','102':'アプリ管理','103':'開発・改善管理'};
       if(url==='/k/v1/app.json'&&names[b.id])return {appId:b.id,spaceId:'7',name:names[b.id]};
       if(url==='/k/v1/space.json')return {id:b.id,isGuest:b.id!=='7'&&!!f.guest};
+      if(url==='/k/v1/app/form/fields.json')return {revision:f.live.revision,properties:{}};
       if(url==='/k/v1/records.json'){
         assert.equal(b.app,'102');assert.equal(b.query,'$id = 12 limit 2');
-        assert.deepEqual([...b.fields],['app_key','app_name','kintone_id','$id','$revision']);
+        assert.deepEqual([...b.fields],['app_key','app_name','kintone_id','$id','$revision',...(b.fields.includes('settings_baseline')?['settings_baseline']:[])]);
         f.meta.push(b);
         if(f.denied)throw {code:'GAIA_NO01',message:'secret'};
         const row={$id:{value:'12'},$revision:{value:f.rev},app_key:{value:'A-X'},

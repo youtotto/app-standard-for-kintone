@@ -1035,6 +1035,11 @@
         "label": "このアプリの連携先",
         "type": "GROUP",
         "openGroup": true
+      },
+      "settings_baseline": {
+        "code": "settings_baseline",
+        "type": "MULTI_LINE_TEXT",
+        "label": "設定の比較用データ（自動記録）"
       }
     },
     "refs": {
@@ -1611,6 +1616,19 @@
                 "label": "<div><font color=\"#175d9b\" size=\"3\"><b>▎移行用の固定ID</b></font>　<font color=\"#455565\" size=\"2\">新規登録時のみ発行します。移行・更新時は同じIDを使います。</font></div>",
                 "size": {
                   "width": "920"
+                }
+              }
+            ]
+          },
+          {
+            "type": "ROW",
+            "fields": [
+              {
+                "code": "settings_baseline",
+                "type": "MULTI_LINE_TEXT",
+                "size": {
+                  "width": "620",
+                  "innerHeight": "70"
                 }
               }
             ]

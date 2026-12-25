@@ -1,6 +1,8 @@
 // Offline reading views over one set of rows. Never replace saved rows with this output.
 import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
+import {createHash} from 'node:crypto';
+import {readReference} from './settings.mjs';
 const pick=(x,keys)=>Object.fromEntries(keys.filter(k=>x?.[k]!=null).map(k=>[k,x[k]]));
 // Only copy the ordinary fields. Keep the text, markup, whitespace and line endings as saved.
 const scope={
@@ -39,7 +41,20 @@ export function handoff(mode='compact',input){
   if(ids.size!==rows.length)throw Error('固定IDが重複。対象と最新版を確認');
   const settings=input.settings??[];
   if(!Array.isArray(settings))throw Error('settings に取得した設定版を指定');
-  const versions=settings.map(s=>pick(s,['app','revision']));
+  const versions=settings.map(s=>{
+    const v=pick(s,['app','revision']);
+    const rowsForApp=input.rows.filter(r=>r.app_key&&String(r.kintone_id)===String(v.app));
+    const a=rowsForApp.length===1?rowsForApp[0]:null;
+    const ref=readReference(a?.settings_baseline,v.app,a?.app_key);
+    if(ref.data&&createHash('sha256').update(ref.signed).digest('hex')!==ref.data.checksum){
+      v.review=true;return v;
+    }
+    const recorded=a&&Object.hasOwn(a,'settings_baseline')?ref.data?.revision:s.comparison?.previous??s.recordedRevision;
+    if(typeof recorded==='string'&&/^\d+$/.test(recorded))v.recordedRevision=recorded;
+    if(ref.data?.format===1||s.review===true||s.comparison?.review===true||ref.state==='invalid'||
+      (ref.data&&s.space!=null&&ref.data.space!==String(s.space)))v.review=true;
+    return v;
+  });
   const changes=new Map(rows.filter(r=>r.change_key).map(r=>[r.change_key,r]));
   for(const r of rows){
     const need=[];
@@ -71,7 +86,13 @@ export function handoff(mode='compact',input){
     }
     if(r.app_key){
       const current=versions.filter(s=>filled(s.app)&&String(s.app)===String(r.kintone_id));
-      if(current.length!==1||!filled(current[0].revision))need.push('実機の設定版と差分を確認');
+      if(current.length!==1||!/^\d+$/.test(current[0]?.revision??''))need.push('実機の設定版と差分を確認');
+      else {
+        const {recordedRevision:before,revision:now,review}=current[0];
+        if(!before)need.push('比較基準が未確認。実機と記録を照合');
+        else if(before!==String(now))need.push('設定版の差異 '+before+'→'+now+'。継承前に変更内容を確認');
+        else if(review)need.push('実機と台帳の差異を確認');
+      }
     }
     if(need.length)r.check_original=need;
   }

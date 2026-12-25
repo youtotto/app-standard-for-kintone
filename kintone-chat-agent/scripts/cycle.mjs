@@ -1,11 +1,15 @@
 // Build a GET-only page expression offline. A reading never grants permission.
 import {pathToFileURL} from 'node:url';
 
+import {survey,describe} from './survey.mjs';
+import {inspectApp,readReference,compareVersion,hashSettings} from './settings.mjs';
+
 // Keep the direct call and the generated page expression on the same code path.
 function readers(mode){
-  if(mode==='locate'||mode==='app')return [readTargets];
+  if(mode==='app')return [inspectApp,readTargets,readReference,compareVersion,hashSettings,survey,describe];
+  if(mode==='locate')return [readTargets];
   if(mode==='screen')return [readTargets,readScreen];
-  if(mode==='check')return [checkCycle,readTargets];
+  if(mode==='check')return [checkCycle,readTargets,readReference,compareVersion,hashSettings];
   throw Error('app / locate / screen / check');
 }
 
@@ -49,6 +53,7 @@ export async function readTargets(opt,readScreen){
   for(const [i,name] of ['業務管理','アプリ管理','開発・改善管理'].entries())await appInfo(ids[i],name);
   const link=(a,n)=>'https://'+domain+'/k/'+a+'/show#record='+n;
   const sys=['$id','$revision'];
+  const extraFields=opt.compare||mode==='check'?['settings_baseline']:[];
   const inventory=['app_key','app_name','kintone_id','main_biz','also_biz'];
   function values(record,fields){
     const plain=(r,keys)=>Object.fromEntries(keys.map(k=>{
@@ -63,9 +68,11 @@ export async function readTargets(opt,readScreen){
   async function one(app,key,value,fields){
     guard(nonempty(value)&&value.length<=40&&!/[\u0000-\u001f]/.test(value),'固定IDを確認');
     const query=key+' = '+JSON.stringify(value)+' limit 2';
-    const {records}=await get('records',{app,query,fields:[...fields,...sys]});
+    const {records}=await get('records',{app,query,fields:[...fields,...sys,...(app===apps?extraFields:[])]});
     guard(records?.length===1&&records[0][key]?.value===value,'同じ固定IDの記録を1件確認 '+key);
-    return values(records[0],fields);
+    const row=values(records[0],fields);
+    if(app===apps&&mode==='check')row.raw=records[0].settings_baseline?.value;
+    return row;
   }
   // Only an inventory row can lead outside the management space. Never follow a stored URL.
   async function resolve(a){
@@ -87,11 +94,12 @@ export async function readTargets(opt,readScreen){
   const settings=[];
   if(mode==='app'){
     const fields=['app_key','app_name','kintone_id'];
-    const {records}=await get('records',{app:apps,query:'$id = '+id+' limit 2',fields:[...fields,...sys]});
+    const {records}=await get('records',{app:apps,query:'$id = '+id+' limit 2',fields:[...fields,...sys,...extraFields]});
     guard(records?.length===1&&String(records[0]?.$id?.value)===id,'アプリ管理の対象レコードと閲覧権限を確認');
     const a=values(records[0],fields);
     await resolve(a);
-    return {mode,targets:[{app:apps,id,key:a.app_key,revision:a.$revision,url:link(apps,id)}],settings};
+    const base={mode,targets:[{app:apps,id,key:a.app_key,revision:a.$revision,url:link(apps,id)}],settings};
+    return opt.compare?{base,raw:records[0].settings_baseline?.value,get,tab,guard,rev}:base;
   }
   const current=(await get('record',{app:changes,id})).record;
   const c=values(current,['change_key','main_biz','main_app','also_apps','parent_key']);
@@ -118,7 +126,7 @@ export async function readTargets(opt,readScreen){
   const targets=entries.map(([app,x,key])=>({app,id:x.$id,key:x[key],revision:x.$revision,url:link(app,x.$id)}));
   const base={mode,targets,settings,parentKey:c.parent_key||null};
   if(mode!=='check')return base;
-  return {base,current,appKeys,bizKeys,get,link,guard,rev,valid};
+  return {base,current,appKeys,bizKeys,get,link,guard,rev,valid,inventoryRows};
 }
 
 async function readScreen(source,info,get,rev,guard){
@@ -153,11 +161,16 @@ async function readScreen(source,info,get,rev,guard){
   await fetchRevision('form/fields');
 }
 
-async function checkCycle(opt,readTargets){
+async function checkCycle(opt,readTargets,readReference,compareVersion,hashSettings){
   const {changes,id}=opt;
-  const {base,current,appKeys,bizKeys,get,link,guard,rev,valid}=await readTargets(opt);
+  const {base,current,appKeys,bizKeys,get,link,guard,rev,valid,inventoryRows}=await readTargets(opt);
   const revisionOf=async app=>rev((await get('app/form/fields',{app})).revision);
-  for(const s of base.settings)s.revision=await revisionOf(s.app);
+  for(const [i,s] of base.settings.entries()){
+    s.revision=await revisionOf(s.app);
+    const ref=readReference(inventoryRows[i].raw,s.app,s.key);
+    s.comparison=ref.data&&await hashSettings(ref.signed,true)!==ref.data.checksum
+      ?{state:'invalid',review:true}:compareVersion(ref,s);
+  }
 
   const list=keys=>'('+keys.map(k=>JSON.stringify(k)).join(',')+')';
   const apps=list(appKeys);
@@ -167,6 +180,12 @@ async function checkCycle(opt,readTargets){
   const result=await get('records',{app:changes,query,fields,totalCount:true});
   const rows=Array.isArray(result?.records)?result.records:[];
   const warnings=new Set(),related=[],seen=new Set();
+  for(const s of base.settings){
+    const c=s.comparison;
+    if(c.expanded)warnings.add('App ID '+s.app+' 旧基準で比較できない設定あり。台帳から照合');
+    if(c.state==='versionChanged')warnings.add('App ID '+s.app+' 設定版 '+c.previous+'→'+s.revision+'。差分を確認');
+    if(['invalid','moved'].includes(c.state))warnings.add('App ID '+s.app+' 比較基準・所属を再確認');
+  }
   if(rows.length>=500)warnings.add('500件の上限に到達。残りの履歴を確認');
   if(Number(result?.totalCount)!==rows.length)warnings.add('関連履歴の取得件数を確認');
 
@@ -210,7 +229,7 @@ async function checkCycle(opt,readTargets){
   }
   for(const s of base.settings)guard(await revisionOf(s.app)===s.revision,'読取中に設定変更。再確認');
   return {...base,related,warnings:[...warnings],
-    notice:'閲覧できる主・副対象の検索結果のみ。該当なしでも検索漏れや権限外の記録があり得る。適用日と本人の判断で、今の利用に関わる停止範囲と再開範囲、保留・要修正を照合。運用の許可は判定しない。'};
+    notice:'comparison は設定版のみの照合。差異・未確認は台帳から app で確認。閲覧できる主・副対象の検索結果のみ。該当なしでも検索漏れや権限外の記録があり得る。適用日と本人の判断で、今の利用に関わる停止範囲と再開範囲、保留・要修正を照合。運用の許可は判定しない。'};
 }
 
 export function cycleExpression(mode,domain,...args){

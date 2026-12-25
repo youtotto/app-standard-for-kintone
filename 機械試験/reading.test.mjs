@@ -68,7 +68,7 @@ function fixture(){
     }
   };
   const run=async(mode='check')=>JSON.parse(JSON.stringify(await vm.runInNewContext(
-    cycleExpression(mode,host,...ids),{location,kintone:{api}})));
+    cycleExpression(mode,host,...ids),{location,kintone:{api},crypto,TextEncoder})));
   return {main,other,c,rows,calls,hooks,location,run,version};
 }
 
@@ -233,4 +233,22 @@ test('管理先の分散・所属なし・ゲスト・閲覧不可・名称相�
     await assert.rejects(f.run('screen'),/所属|権限|名称/);
     assert.ok(!f.calls.some(x=>x.path.startsWith('app/')));
   }
+});
+
+test('主対象と副対象の設定版を別々に照合し、停止の根拠も残す',async()=>{
+  const f=fixture();
+  const {createHash}=await import('node:crypto');
+  for(const [row,app,revision] of [[f.main,'201','15'],[f.other,'202','3']]){
+    const body={app,change:'1',format:1,items:[['field','a'.repeat(64),'b'.repeat(64)],
+      ['layout','c'.repeat(64),'d'.repeat(64)]],key:row.app_key,revision,space:'7'};
+    row.settings_baseline=JSON.stringify({...body,checksum:createHash('sha256').update(JSON.stringify(body)).digest('hex')});
+  }
+  f.rows['103'].push(change(6,{readiness:'一部停止',effective_on:'2026-12-24'}));
+  const r=await f.run();
+  assert.equal(r.settings[0].comparison.state,'sameVersion');
+  assert.equal(r.settings[1].comparison.state,'versionChanged');
+  assert.match(r.warnings.join(),/202 設定版 3→4/);
+  assert.equal(r.related[0].reason,'一部停止');
+  f.other.settings_baseline=f.other.settings_baseline.replace('"revision":"3"','"revision":"4"');
+  assert.equal((await f.run()).settings[1].comparison.state,'invalid');
 });

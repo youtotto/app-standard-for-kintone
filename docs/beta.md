@@ -1,10 +1,10 @@
 # 無料β版を試す
 
-App Standard for Kintone v1.0.0-beta.7　｜　提供元 [youtotto](https://github.com/youtotto)（個人）　｜　[Apache License 2.0](../LICENSE)
+App Standard for Kintone v1.0.0-beta.8　｜　提供元 [youtotto](https://github.com/youtotto)（個人）　｜　[Apache License 2.0](../LICENSE)
 
 ## 試す範囲を選ぶ
 
-[GitHub Releases](https://github.com/youtotto/app-standard-for-kintone/releases) の「Assets」にある `app-standard-for-kintone-v1.0.0-beta.7.zip` を登録します。同じスキルの複数版を同時に使うと、意図しない手順が選ばれることがあります。登録名は `kintone-chat-agent` です。
+[GitHub Releases](https://github.com/youtotto/app-standard-for-kintone/releases/tag/v1.0.0-beta.8) の「Assets」から `app-standard-for-kintone-v1.0.0-beta.8.zip` を登録します。同じスキルの複数版を同時に使うと、意図しない手順が選ばれることがあります。登録名は `kintone-chat-agent` です。
 
 **画面案だけ見る**　「問い合わせの担当と期限を管理したい。画面と一覧を提案して」と頼みます。Kintoneへの接続は不要です。
 
@@ -18,6 +18,12 @@ App Standard for Kintone v1.0.0-beta.7　｜　提供元 [youtotto](https://gith
 2. [サンプルExcel](../examples/equipment-loans.xlsx)を添え、「誰が何を借りているか分かるアプリを作りたい」と伝えます。台帳の備品番号や日付が正しく移ったか確認します。
 3. 「同じ備品の二重貸出を防ぎたい」と頼みます。同じ備品の2件目が保存されないことと、返却後に再び貸し出せることを確認します。未検証のことは未確認のまま残します。
 4. 開発・改善管理の対応から、依頼、判断理由、試験結果をたどります。アプリ管理で現行仕様を、業務管理で実際の手順を照合します。
+
+## 画面で直接変えた設定を確認する
+
+アプリ管理に比較用データを保存してから、検証用のアプリで一覧の列順を変えて反映します。新しいチャットで管理スペースを伝え、「前回の記録から何か変わった？　確認だけお願いします」と聞いてみてください。
+
+照会だけでは記録は変わりません。差分を確かめてから記録を依頼します。β7以前の管理アプリを使う場合は、先に[比較用の欄と初回の準備](settings-test.md)を確認してください。
 
 ## 別のスペースにあるアプリを直すには
 

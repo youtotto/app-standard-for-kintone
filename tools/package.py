@@ -5,7 +5,7 @@ from hashlib import sha256
 import json, re, shutil
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = "kintone-chat-agent"
-VERSION = "v1.0.0-beta.7"
+VERSION = "v1.0.0-beta.8"
 ZIP_NAME = f"app-standard-for-kintone-{VERSION}.zip"
 FILES = [
     "LICENSE",
@@ -23,7 +23,10 @@ FILES = [
     "references/layout.md",
     "references/records.md",
     "references/review.md",
-    "references/setup.md",
+    "references/setup.md", "references/settings.md",
+    "scripts/baseline.mjs",
+    "scripts/settings.mjs",
+    "scripts/survey.mjs",
     "scripts/core.mjs",
     "scripts/customize.mjs",
     "scripts/cycle.mjs",

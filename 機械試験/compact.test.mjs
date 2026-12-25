@@ -37,7 +37,7 @@ test('引数なしとcompactは同じ閲覧用データ。承認や再保存用�
   assert.ok(!run.stdout.includes('omit-value'));
   assert.deepEqual(small(expected),expected);
   assert.deepEqual(expected.settings,[{app:'55',revision:'7'}]);
-  assert.ok(!expected.rows.some(r=>r.check_original));
+  assert.deepEqual(expected.rows.filter(r=>r.check_original).map(r=>r.app_key),['A']);
 });
 test('本人の9項目を原文のまま残し、継承先と後続の相談に本人判断を複写しない',()=>{
   const d=first(),[b,a,c,l,n]=small(d).rows;
