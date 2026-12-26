@@ -8,7 +8,7 @@ const pick=(x,keys)=>Object.fromEntries(keys.filter(k=>x?.[k]!=null).map(k=>[k,x
 const scope={
   biz:['biz_key','biz_name','biz_state','rule_status','biz_path','biz_flow','rule_current','rule_exception','rule_pending'],
   app:['app_key','app_name','kintone_id','main_biz','app_state','guide_status','app_guide','current_spec',
-    'impact_in','impact_out','app_impact'],
+    'impact_in','impact_out','app_impact','guide_safe','guide_trial','guide_stop','guide_test','guide_reset','guide_issue'],
   change:['change_key','change_title','main_biz','main_app','parent_key','sharing','change_type','change_state',
     'risk_level','risk_reason','decision_route','verdict','fit_state','readiness','review_state',
     'request_body','change_detail','chosen','reason','excluded','decided_by','decided_on',

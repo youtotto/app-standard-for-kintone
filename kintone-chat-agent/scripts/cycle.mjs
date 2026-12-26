@@ -233,11 +233,12 @@ async function checkCycle(opt,readTargets,readReference,compareVersion,hashSetti
 }
 
 export function cycleExpression(mode,domain,...args){
+  const choice=mode==='app'&&['--names','--no-names'].includes(args.at(-1))?args.pop():null;
   if(!['app','locate','screen','check'].includes(mode)||!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.cybozu\.com$/.test(domain)||
       args.length!==5||args.some(x=>!/^[1-9]\d*$/.test(x)||!Number.isSafeInteger(+x))||new Set(args.slice(1,4)).size!==3)
     throw Error('app|locate|screen|check DOMAIN 管理SPACE 業務管理ID アプリ管理ID 開発改善管理ID レコード番号');
   const [space,biz,apps,changes,id]=args.map(String);
-  const cfg=JSON.stringify({mode,domain,space,biz,apps,changes,id});
+  const cfg=JSON.stringify({mode,domain,space,biz,apps,changes,id,...(choice?{keepNames:choice==='--names'}:{})});
   const [run,...helpers]=readers(mode);
   return ('('+run+')('+[cfg,...helpers].join(',')+')').replace(/\r\n?/g,'\n');
 }

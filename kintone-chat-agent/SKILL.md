@@ -3,7 +3,7 @@ name: kintone-chat-agent
 description: App Standard for Kintone。Kintoneの管理3アプリの設置、Excelからの開発、改修・設定差分の照合と記録、独立レビュー、運用判断（停止・再開を含む）、問い合わせ、別チャットへの引き継ぎに使う。
 ---
 
-# App Standard for Kintone v1.0.0-beta.8
+# App Standard for Kintone v1.0.0-beta.9
 
 前の会話がなくても、現場が今できることと、次の改修で注意する点を判断できるようにする。
 
@@ -33,6 +33,6 @@ description: App Standard for Kintone。Kintoneの管理3アプリの設置、Ex
 |★4 重い|承認・例外・業務ルール・連携・停止・再開|影響先と境界を試験し再判断|
 |★5 重い|権限・機密・移行・削除・復旧困難|★4に加え事前に範囲・復旧策と人の許可を確認|
 
-★2以上は[変更と記録](references/build.md)。再判断・レビュー依頼は[独立レビューと人の判断](references/review.md)。開発担当はサブエージェントを優先し、使えない場合だけ別チャットに依頼する。初回だけ[設置](references/setup.md)、フォーム設計時は[配置](references/layout.md)を参照。
+★2以上は[変更と記録](references/build.md)。再判断・レビュー依頼は[独立レビューと人の判断](references/review.md)。サブエージェントを優先し、使えない場合だけ別チャットに依頼する。管理3アプリの[設置・更新](references/setup.md)、フォーム設計時は[配置](references/layout.md)を参照。
 
 利用者には結論、条件、未確認、次の担当と根拠を簡潔に返す。

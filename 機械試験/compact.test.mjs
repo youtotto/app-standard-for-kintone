@@ -50,6 +50,20 @@ test('本人の9項目を原文のまま残し、継承先と後続の相談に�
   assert.ok(!l.launch_note&&!n.launch_note&&!l.launch_by?.length&&!n.launch_by);
   assert.equal(b.biz_state,'検証中'); assert.equal(a.guide_status,'案');
 });
+test('アプリ管理の改修ガイド6欄は空白・改行を含め原文を残し、添付・URL・比較基準の本文は渡さない',()=>{
+  const d=first(),guides={
+    guide_safe:'　一覧の列順のみ変更可。 ',guide_trial:'担当者の合意後にテスト。\n',
+    guide_stop:'連携先の変更は開発者に相談。',guide_test:'設定を控える。\n\n\t検査結果を2件照合。',
+    guide_reset:'1. 元の設定に戻す。\r\n2. 「出荷候補」を確認。',guide_issue:'<未検査> の場合は出荷を保留。'
+  };
+  Object.assign(d.rows[1],guides,{app_files:[{fileKey:'omit-value'}],reference_url:'omit-value',
+    settings_baseline:'omit-value',guide_private:'omit-value'});
+  d.rows[0].guide_reset='omit-value';
+  d.rows[2].guide_test='omit-value';
+  const out=small(d);
+  for(const [key,value] of Object.entries(guides))assert.equal(out.rows[1][key],value,key);
+  assert.doesNotMatch(JSON.stringify(out),/omit-value|app_files|reference_url|settings_baseline|guide_private/);
+});
 test('実機設定の版と対応レコードの版を保ち、添付は渡さない',()=>{
   const d=first(),v=small(d);
   assert.deepEqual(v.settings,[{app:'55',revision:'7'}]);

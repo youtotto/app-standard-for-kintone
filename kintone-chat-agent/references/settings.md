@@ -4,13 +4,15 @@
 
 ## 何が変わり、誰に影響するか
 
-- different は differences と details で前後を読む。削除は種類と件数。改名は削除と追加に見える。関連欄 relatedFields と実設定をたどり、同じ目的の項目・配置・承認経路は一つの改修として説明する。独立した変更を混ぜない。承認では誰がどの条件で次に進めるか、進行中の案件への影響を確認する。
+- different は differences と details で前後を読む。表示名と項目コードを区別し、旧名は推測しない。JS・CSSの登録変更と本文の変更も区別する。relatedFields と実設定をたどり、同じ目的の項目・配置・承認経路をまとめる。承認では担当・条件と進行中の案件への影響を確認する。
 - [既存の履歴](handoff.md)と突き合わせ、判明した事実を先に示す。目的や対象範囲など、記録から決められない点だけ本人に聞く。変更者・時期・意図を推測しない。照会中は書き込まない。
 - 記録を頼まれたら、設定を再適用せず[変更と記録](build.md)へ。重複しないよう目的ごとに事後記録を作り、変更点・理由・影響・試験・未確認を残す。事前承認や当時の試験を後付けしない。業務の手順・判断が変われば業務管理、仕様・連携が変わればアプリ管理の[現行欄](records.md)を直す。承認は★4以上、権限は★5。独立レビューと人の再判断を分ける。
 
 ## 基準を更新できるか
 
-matched は比較範囲が一致し保存不要。empty は初回、expanded または firstInspection は追加範囲が初回。過去の差を断定せず現行記録と実物を確認する。versionOnly は版変更理由を調べる。incomplete は missing の確認が先。unavailable は欄と権限、invalid・moved・nameMismatch は対象と元の記録を確認。比較できない範囲や未解決の変更があれば基準を更新せず、影響する範囲の継承・改修を保留する。
+matched は保存不要。empty は初回、expanded・firstInspection は追加範囲が初回。versionOnly は版変更理由、incomplete は missing、unavailable は[比較欄の有無](setup.md)と権限、invalid・moved・nameMismatch は対象と原本を確認。未解決なら基準更新と影響範囲の継承・改修を保留する。
+
+項目表示名・登録ファイル名を台帳の閲覧者に共有でき、本人が保存を認めたときだけ cycle.mjs app の末尾に --names。解除は --no-names。指定なしは前回の keepNames を継続（初期は無効）。detailSetup は比較情報だけの更新。同じ保存手順を使う。
 
 記録の許可と全差分の説明がそろったら、台帳の更新後に同じタブで cycle.mjs app を再実行。今回の完了対応の change_detail または verification に reviewAreas の各名称を使い、何を変え、どう確かめたかを書く。別件があれば該当の対応番号と結果も結ぶ。verification に実測と evidence の一行を残す。照合は名称・状態の記載を確かめるだけなので、内容が根拠と合うかは実物で確認する。
 

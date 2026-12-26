@@ -1,10 +1,10 @@
 # 無料β版を試す
 
-App Standard for Kintone v1.0.0-beta.8　｜　提供元 [youtotto](https://github.com/youtotto)（個人）　｜　[Apache License 2.0](../LICENSE)
+App Standard for Kintone v1.0.0-beta.9　｜　提供元 [youtotto](https://github.com/youtotto)（個人）　｜　[Apache License 2.0](../LICENSE)
 
 ## 試す範囲を選ぶ
 
-[GitHub Releases](https://github.com/youtotto/app-standard-for-kintone/releases/tag/v1.0.0-beta.8) の「Assets」から `app-standard-for-kintone-v1.0.0-beta.8.zip` を登録します。同じスキルの複数版を同時に使うと、意図しない手順が選ばれることがあります。登録名は `kintone-chat-agent` です。
+[GitHub Releases](https://github.com/youtotto/app-standard-for-kintone/releases/tag/v1.0.0-beta.9) の「Assets」から `app-standard-for-kintone-v1.0.0-beta.9.zip` を登録します。同じスキルの複数版を同時に使うと、意図しない手順が選ばれることがあります。登録名は `kintone-chat-agent` です。
 
 **画面案だけ見る**　「問い合わせの担当と期限を管理したい。画面と一覧を提案して」と頼みます。Kintoneへの接続は不要です。
 
@@ -51,11 +51,13 @@ App Standard for Kintone v1.0.0-beta.8　｜　提供元 [youtotto](https://gith
 
 例として「新規受付だけを止めます。受付済みの分は処理を続けます」と依頼し、適用日と対象を伝えます。元の「開始可」が残り、「運用判断の履歴」に「一部停止」が別件として並ぶことを確認します。再開には新たなレビューと本人の判断が必要です。記録だけで入力や権限は制限されません。
 
-既存の管理アプリには新版の項目が自動追加されません。新しいテンプレートを試す場合は空の検証スペースを使ってください。
+既存の管理アプリは、スキルを入れ替えただけでは変わりません。β7相当の管理3アプリには、[比較用の欄だけを追加](settings-test.md)できます。
 
 ## 引き継ぎも試したいときだけ
 
 別のチャットで「今はどの範囲で使えますか。何が提案のままですか」と聞き、回答の根拠と原文を読み比べます。管理3アプリの閲覧・編集権限はKintone側で確認してください。
+
+接続できないときの閲覧用データには、改修ガイドの6欄も原文のまま入ります。社内で変更できる範囲、合意が必要な変更、開発者に相談する変更、控えとテスト、元に戻す手順、問題が起きたときの初動です。匿名化はされません。共有できる内容だけを使ってください。
 
 ## 専用アイコンを使いたい場合
 

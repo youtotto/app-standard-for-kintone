@@ -43,8 +43,16 @@ async function save({opt,s,a,snapshot,get,tab,guard,rev,hash,verify,consume}){
         filled('reason')&&value('fit_state')==='充足','理由・検証・独立レビューと再判断の区分を確認。未保存');
     }
     if(c.reviewAreas.includes('版変更理由')){
-      guard(filled('reason')&&value('fit_state')==='充足'&&
-        !/不明|未特定|未確認|調査中|未解決/.test(plain(value('reason'))+notes),'版変更理由が未解決。未保存');
+      // Ignore only complete statements of no outstanding items. They cannot supply the reason itself.
+      const noIssues=/^(?:未確認|未解決|不明)の?(?:事項|項目|点)(?:は|[：:])?(?:なし|ない|ありません)$/;
+      // Keep negations attached across commas and soft line breaks.
+      const statements=x=>x.replace(/[^\S\n]/g,'').replace(/\n+(?=と|で[はも]|[、，,])/g,'')
+        .split(/[。\n]/).filter(s=>s&&!noIssues.test(s));
+      const pending=/不明|未特定|未確認|調査中|未解決|未確定|(?:確認|回答)待ち|(?:確認|問合せ|問い合わせ)中/;
+      const negative=/(?:分|わ)か(?:らない|りません)|確認[がはを]?(?:し|でき|取れ)(?:て)?(?:いない|いません|ない|ません)/;
+      const reasons=filled('reason')?statements(plain(value('reason'))):[];
+      guard(reasons.length>0&&value('fit_state')==='充足'&&
+        ![...reasons,...statements(notes)].some(s=>pending.test(s)||negative.test(s)),'版変更理由が未解決。未保存');
     }
   }
   const body={...snapshot,change};

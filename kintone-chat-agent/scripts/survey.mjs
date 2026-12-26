@@ -1,4 +1,4 @@
-// Serialized for the Kintone page. Only allow-listed structural values go into the baseline.
+// Field labels and local filenames stay in memory unless the inventory permits names.
 export async function survey(get,app,revision,hash,guard) {
   const endpoints={
     field:['app/form/fields','項目'],view:['app/views','一覧'],layout:['app/form/layout','配置'],
@@ -10,14 +10,19 @@ export async function survey(get,app,revision,hash,guard) {
   const kinds={},missing=[],parts={},array=Array.isArray;
   const dict=x=>x&&typeof x==='object'&&!array(x);
   const named=x=>dict(x)&&Object.values(x).every(dict);
+  const field=f=>dict(f)&&typeof f.type==='string'&&f.type.length>0;
+  const file=f=>dict(f)&&(f.type==='URL'?typeof f.url==='string'&&!!f.url.trim():
+    f.type==='FILE'&&typeof f.file?.fileKey==='string'&&!!f.file.fileKey.trim());
   const valid={
-    field:r=>named(r.properties)&&Object.keys(r.properties).length>0&&Object.values(r.properties).every(f=>typeof f.type==='string'),
+    field:r=>named(r.properties)&&Object.keys(r.properties).length>0&&Object.values(r.properties).every(f=>field(f)&&
+      (f.type!=='SUBTABLE'||named(f.fields)&&Object.keys(f.fields).length>0&&Object.values(f.fields).every(field))),
     view:r=>named(r.views),layout:r=>array(r.layout)&&r.layout.every(dict),action:r=>named(r.actions),
     process:r=>typeof r.enable==='boolean'&&(
       (!r.enable&&r.states===null&&r.actions===null)||
       (named(r.states)&&array(r.actions)&&(!r.enable||Object.keys(r.states).length>0)&&
         r.actions.every(a=>a&&typeof a.name==='string'&&Object.hasOwn(r.states,a.from)&&Object.hasOwn(r.states,a.to)))),
-    custom:r=>['NONE','ADMIN','ALL'].includes(r.scope)&&[r.desktop,r.mobile].every(d=>d&&array(d.js)&&array(d.css)),
+    custom:r=>['NONE','ADMIN','ALL'].includes(r.scope)&&[r.desktop,r.mobile].every(d=>d&&
+      [d.js,d.css].every(xs=>array(xs)&&xs.every(file))),
     plugin:r=>array(r.plugins)&&r.plugins.every(p=>p&&typeof p.id==='string'&&typeof p.enabled==='boolean')
   };
   for(const [kind,[path,label]] of Object.entries(endpoints)){
@@ -38,7 +43,9 @@ export async function survey(get,app,revision,hash,guard) {
     parts[kind]=data;
   }
 
-  const entries=[],names=new Map(),links=[];
+  const entries=[],names=new Map(),links=[],definitions=new Map();
+  const label=s=>typeof s==='string'&&s.trim()&&s.length<=255&&
+    !/[\u0000-\u001f\u007f<>]|:\/\/|[?&][^ ]+=|@/.test(s)?s:null;
   const put=async(kind,name,value,shape)=>{
     const id=await hash([kind,name]);
     names.set(id,name);
@@ -49,7 +56,18 @@ export async function survey(get,app,revision,hash,guard) {
   const flags=f=>[f.required===true,f.unique===true,typeof f.enabled==='boolean'?f.enabled:null];
   for(const code of codes){
     const f=fields[code];
-    await put('field',code,f,[/^[A-Z0-9_]+$/.test(f.type)?f.type:'?',...flags(f),Object.keys(f.options??{}).length]);
+    const children=[];
+    if(f.type==='SUBTABLE'&&named(f.fields)){
+      for(const [key,child] of Object.entries(f.fields).sort(([a],[b])=>a<b?-1:a>b?1:0)){
+        const id=await hash(['column',code,key]);
+        names.set(id,key);definitions.set(id,child);
+        children.push([id,await hash(child),label(child.label),child.required===true]);
+      }
+    }
+    const shape=[/^[A-Z0-9_]+$/.test(f.type)?f.type:'?',...flags(f),Object.keys(f.options??{}).length,label(f.label)];
+    if(children.length)shape.push(children);
+    await put('field',code,f,shape);
+    definitions.set(entries.at(-1)[1],f);
   }
   const views=parts.view?.views??{};
   for(const name of Object.keys(views).sort()){
@@ -97,6 +115,17 @@ export async function survey(get,app,revision,hash,guard) {
       shape=[v.rights.length,v.rights.reduce((n,x)=>n+(x.entities?.length??1),0)];
     }else if(kind==='custom'){
       shape=[v.scope,v.desktop.js.length,v.desktop.css.length,v.mobile.js.length,v.mobile.css.length];
+      const groups=[];
+      for(const group of [v.desktop.js,v.desktop.css,v.mobile.js,v.mobile.css]){
+        const files=[];
+        for(const file of group){
+          const remote=file?.type==='URL',name=label(file?.file?.name);
+          // Fingerprint the registration only. Never download code or retain a URL or file key.
+          files.push([await hash(file),!remote&&name&&!/[\\/?#]/.test(name)&&/\.(js|css)$/i.test(name)?name:null,remote]);
+        }
+        groups.push(files);
+      }
+      shape.push(groups);
     }else if(kind==='plugin'){
       shape=[v.plugins.length,v.plugins.filter(x=>x.enabled).length];
     }else{
@@ -105,10 +134,10 @@ export async function survey(get,app,revision,hash,guard) {
     const value=kind==='plugin'?v.plugins.map(p=>[p.id,p.enabled]).sort((a,b)=>a[0].localeCompare(b[0])):v;
     await put(kind,kind,value,shape);
   }
-  return {entries,names,kinds,missing,revision,links};
+  return {entries,names,kinds,missing,revision,links,definitions};
 }
 
-// Resolve names only from the current application, never from historical display text.
+// Resolve identifiers from the current application.
 export function describe(kind,shape,items,names) {
   if(!shape)return '旧基準に内訳なし';
   const [a,b,c,d,e]=shape;

@@ -8,26 +8,33 @@ export function readReference(raw,app,key) {
   const single=['process','appAcl','fieldAcl','recordAcl','custom','general','perRecord','reminder','plugin'];
   const basic=['field','view','action','layout'];
   const list=Array.isArray,num=Number.isSafeInteger,bool=x=>typeof x==='boolean';
+  const title=x=>x===null||(r.keepNames===true&&typeof x==='string'&&x.length>0&&x.length<=255&&
+    !/[\u0000-\u001f\u007f<>]|:\/\/|[?&][^ ]+=|@/.test(x));
   const valid=([k,,,v])=>{
     if(r.format===1)return basic.includes(k);
     if(!list(v))return false;
     const [a,b,c,d,e]=v;
-    if(k==='field')return typeof a==='string'&&/^[A-Z0-9_?]+$/.test(a)&&bool(b)&&bool(c)&&(d===null||bool(d))&&num(e);
+    if(k==='field')return typeof a==='string'&&/^[A-Z0-9_?]+$/.test(a)&&bool(b)&&bool(c)&&(d===null||bool(d))&&num(e)&&
+      (r.format===2?v.length===5:title(v[5])&&(v.length===6||(v.length===7&&a==='SUBTABLE'&&list(v[6])&&
+        v[6].every(t=>list(t)&&t.length===4&&digest(t[0])&&digest(t[1])&&title(t[2])&&bool(t[3])))));
     if(k==='layout')return num(a)&&list(b)&&b.every(t=>list(t)&&num(t[0])&&list(t[1])&&t[1].every(num));
     if(k==='view')return num(a)&&bool(b)&&list(c)&&c.every(num);
     if(k==='action')return num(a)&&bool(b);
     if(k==='process')return bool(a)&&list(b)&&list(c)&&
       b.every(t=>list(t)&&digest(t[0])&&['ALL','ANY','ONE','-'].includes(t[1])&&num(t[2])&&digest(t[3]))&&
       c.every(t=>list(t)&&digest(t[0])&&num(t[1])&&num(t[2])&&bool(t[3])&&bool(t[4])&&digest(t[5]));
-    if(k==='custom')return ['NONE','ADMIN','ALL'].includes(a)&&[b,c,d,e].every(num);
+    if(k==='custom')return ['NONE','ADMIN','ALL'].includes(a)&&[b,c,d,e].every(num)&&
+      (r.format===2?v.length===5:v.length===6&&list(v[5])&&v[5].length===4&&v[5].every((group,i)=>
+        list(group)&&group.length===v[i+1]&&group.every(t=>list(t)&&t.length===3&&digest(t[0])&&bool(t[2])&&
+          title(t[1])&&(t[1]===null||(!t[2]&&!/[\\/?#]/.test(t[1])&&/\.(js|css)$/i.test(t[1]))))));
     return single.includes(k)&&num(a)&&num(b);
   };
-  if (![1,2].includes(r?.format) || r.app!==String(app) || r.key!==key ||
+  if (![1,2,3].includes(r?.format) || (r.format===3&&!bool(r.keepNames)) || r.app!==String(app) || r.key!==key ||
       typeof r.revision!=='string' || !/^\d+$/.test(r.revision) ||
       !/^[1-9]\d*$/.test(r.change??'') || !/^[1-9]\d*$/.test(r.space??'') ||
       !Array.isArray(r.items) || !r.items.every(t=>Array.isArray(t)&&t.length===(r.format===1?3:4)&&
         valid(t)&&digest(t[1])&&digest(t[2])) ||
-      (r.format===2&&single.some(k=>r.items.filter(t=>t[0]===k).length!==1)) ||
+      (r.format>=2&&single.some(k=>r.items.filter(t=>t[0]===k).length!==1)) ||
       new Set(r.items.map(t=>t[1])).size!==r.items.length ||
       r.items.filter(t=>t[0]==='layout').length!==1 || !r.items.some(t=>t[0]==='field') ||
       !digest(r.checksum)) return {state:'invalid'};
@@ -50,7 +57,7 @@ export function compareVersion(ref,s) {
   return {state,previous:revision,change,...(ref.data.format===1?{expanded:true}:{}),review:state!=='sameVersion'||ref.data.format===1};
 }
 
-// Only app mode computes differences. No expressions, filter values, URLs or names in the baseline.
+// Only app mode computes differences. Never persist formulas, conditions, file keys or URLs.
 export async function inspectApp(opt,readTargets,readReference,compareVersion,hash,survey,describe,write) {
   const slot=Symbol.for('app-standard-for-kintone.pending.v3');
   if(!write)delete globalThis[slot];
@@ -66,7 +73,7 @@ export async function inspectApp(opt,readTargets,readReference,compareVersion,ha
   if(write)guard(pending && pending.id===opt.checkId && pending.until>Date.now(),
     '同じタブで再照合してください。未保存');
   if(s.nameMismatch) {s.comparison={state:'nameMismatch',review:true};return result();}
-  const {entries:items,names,kinds,missing,revision,links}=await survey(get,s.app,s.revision,hash,guard);
+  const {entries:items,names,kinds,missing,revision,links,definitions}=await survey(get,s.app,s.revision,hash,guard);
   tab();
   s.revision=revision;
   s.comparison=compareVersion(ref,s);
@@ -77,7 +84,49 @@ export async function inspectApp(opt,readTargets,readReference,compareVersion,ha
   if(ref.data&&await hash(ref.signed,true)!==ref.data.checksum){
     guard(!write,'比較基準の不整合。未保存');s.comparison={state:'invalid',review:true};return result();
   }
+  const keepNames=(write?pending.keepNames:opt.keepNames)??(ref.data?.keepNames===true);
+  base.keepNames=keepNames;
   const old=ref.data?.items??[],prior=new Map(old.map(t=>[t[1],t]));
+  const requirement=b=>b?'必須':'任意';
+  async function labelChange(id,before,after,was,now,previousHash){
+    const required=requirement(was)+(was===now?'のまま':'→'+requirement(now));
+    if(!before||!after)return (after?'現在「'+after+'」':'')+'（旧表示名または現表示名は未確認、'+required+'）';
+    if(before===after)return '';
+    const labelOnly=await hash({...definitions.get(id),label:before})===previousHash;
+    return '表示名「'+before+'」→「'+after+'」（'+required+(labelOnly?'、表示名のみ変更':'、ほかにも変更あり')+'）';
+  }
+  function files(before,after){
+    if(!before)return ['旧基準にファイル別の内訳なし'];
+    const lines=[];
+    for(const [i,group] of after.entries()){
+      const prefix=['PC JS','PC CSS','モバイル JS','モバイル CSS'][i]+' ';
+      const name=t=>t[2]?'URL指定':t[1]||'ファイル名未確認';
+      const unused=new Set(before[i].keys()),added=[];
+      for(const [j,file] of group.entries()){
+        const k=[...unused].find(n=>before[i][n][0]===file[0]);
+        if(k===undefined){added.push(j);continue;}
+        unused.delete(k);
+        if(j!==k)lines.push(prefix+name(file)+' 順序 '+(k+1)+'→'+(j+1));
+      }
+      // Reserve name matches across the entire group before using positions.
+      const pairs=new Map();
+      for(const j of added){
+        const k=group[j][1]?[...unused].find(n=>before[i][n][1]===group[j][1]):undefined;
+        if(k!==undefined){pairs.set(j,k);unused.delete(k);}
+      }
+      for(const j of added){
+        const file=group[j],at=prefix+(j+1)+'番目 ';
+        const k=pairs.get(j)??(unused.has(j)?j:undefined);
+        if(k===undefined){lines.push(at+name(file)+' 追加');continue;}
+        unused.delete(k);
+        const old=before[i][k];
+        lines.push(at+(k!==j?'（旧'+(k+1)+'番目）':'')+
+          (name(old)===name(file)?name(file):name(old)+'→'+name(file))+' 登録情報変更');
+      }
+      for(const k of unused)lines.push(prefix+'旧'+(k+1)+'番目 '+name(before[i][k])+' 削除');
+    }
+    return lines;
+  }
   const diff=[],details=[],areas=new Set(),ops={added:'追加',changed:'変更',removed:'削除'};
   const original=['field','view','layout','action'];
   const extra=Object.keys(kinds).filter(k=>!original.includes(k));
@@ -93,6 +142,24 @@ export async function inspectApp(opt,readTargets,readReference,compareVersion,ha
     diff.push(d);
     const from=prev?describe(kind,prev[3],old,names):null, to=describe(kind,shape,items,names);
     let text=title(d)+'　'+(from===null?to:from===to?to+'（表示した内訳以外に差。実設定を確認）':from+' ⇒ '+to);
+    if(kind==='field'&&prev?.[3]){
+      const last=prev[3],label=await labelChange(id,last[5],shape[5],last[1],shape[1],prev[2]);
+      if(label)text=title(d)+'　'+label+(from!==to?' / '+from+' ⇒ '+to:'');
+      if(ref.data.format===3&&(last[6]||shape[6])){
+        const columns=new Map((last[6]??[]).map(t=>[t[0],t]));
+        for(const [key,sum,name,req] of shape[6]??[]){
+          const v=columns.get(key);columns.delete(key);
+          if(v?.[1]===sum)continue;
+          const flags=v&&v[3]!==req?requirement(v[3])+'→'+requirement(req):'設定変更';
+          text+=' / 列 '+names.get(key)+' '+(v?(await labelChange(key,v[2],name,v[3],req,v[1])||flags):'追加');
+        }
+        for(const v of columns.values())text+=' / 列削除 '+(v[2]??'旧表示名未確認');
+      }
+    }
+    if(kind==='custom'){
+      const notes=files(prev?.[3]?.[5]??(!prev?[[],[],[],[]]:null),shape[5]);
+      if(notes.length)text=title(d)+'　'+(from&&from!==to?from+' ⇒ ':'')+to+' / '+notes.join(' / ');
+    }
     if(kind==='layout'&&prev?.[3]&&!unavailable('field')){
       const places=(rows,all)=>new Map(rows.map(([i,p])=>[all[i]?.[1],p.join('.')]));
       const before=places(prev[3][1],old),after=places(shape[1],items);
@@ -113,11 +180,14 @@ export async function inspectApp(opt,readTargets,readReference,compareVersion,ha
   for(const kind of new Set([...prior.values()].map(t=>t[0]))){
     if(unavailable(kind))continue;
     const d={kind,op:'removed',count:[...prior.values()].filter(t=>t[0]===kind).length};
-    diff.push(d);details.push(title(d)+'（旧名称は履歴で確認）');
+    const labels=kind==='field'?[...prior.values()].filter(t=>t[0]===kind&&t[3]?.[5]).map(t=>'「'+t[3][5]+'」'):[];
+    diff.push(d);details.push(title(d)+labels.join('、')+(labels.length===d.count?'':'（不明な旧名称は履歴で確認）'));
   }
   if(ref.data){
     c.diff=diff;
     c.state=diff.length?'different':c.expanded?'expanded':c.state==='sameVersion'?'matched':'versionOnly';
+    if(c.state==='matched'&&(keepNames!==!!ref.data.keepNames||ref.data.format<3&&(write?pending.setup:opt.keepNames!==undefined)))
+      c.state='detailSetup';
     c.review=c.state!=='matched';
   }
   base.differences=diff.map(title);
@@ -129,7 +199,14 @@ export async function inspectApp(opt,readTargets,readReference,compareVersion,ha
   if(c.expanded&&items.some(t=>t[0]==='process')){
     base.firstProcess=describe('process',items.find(t=>t[0]==='process')[3],items,names);
   }
-  const snapshot={format:2,app:s.app,key:s.key,space:s.space,revision:s.revision,items};
+  if(!keepNames)for(const [kind,,,shape] of items){
+    if(kind==='field'){
+      shape[5]=null;
+      for(const col of shape[6]??[])col[2]=null;
+    }
+    if(kind==='custom')for(const group of shape[5])for(const file of group)file[1]=null;
+  }
+  const snapshot={format:3,app:s.app,key:s.key,space:s.space,revision:s.revision,items,keepNames};
   if(JSON.stringify({...snapshot,change:'9'.repeat(16),checksum:'0'.repeat(64)}).length>60000)
     missing.push('比較用データの上限超過。分割保存・切り捨て不可');
   if(missing.length){
@@ -149,7 +226,8 @@ export async function inspectApp(opt,readTargets,readReference,compareVersion,ha
     if(c.state==='versionOnly'||(c.expanded&&revision!==c.previous&&!diff.length))areas.add('版変更理由');
     c.reviewAreas=base.reviewAreas=[...areas];
     const summary=(diff.length?[...counts].map(([k,n])=>k+n+'件').join('、')
-      :ref.data?'比較'+(c.expanded?4:13)+'種に差分なし':'初回照合')+(c.expanded?'、追加9種は初回確認':'');
+      :ref.data?'比較'+(c.expanded?4:13)+'種に差分なし':'初回照合')+(c.expanded?'、追加9種は初回確認':'')+
+      (c.state==='detailSetup'?'、比較情報の更新':'')+(keepNames?'、名称保存あり':'');
     c.evidence='【App ID '+s.app+'／設定版'+(c.previous?c.previous+'→':'')+s.revision+'／'+summary+'】';
     base.evidence=c.evidence;
   }
@@ -165,7 +243,7 @@ export async function inspectApp(opt,readTargets,readReference,compareVersion,ha
   if(!write){
     if(fingerprint){
       const id='check-'+crypto.randomUUID().slice(0,8);
-      globalThis[slot]=Object.freeze({id,fingerprint,until:Date.now()+15*60*1000});
+      globalThis[slot]=Object.freeze({id,fingerprint,keepNames,setup:c.state==='detailSetup',until:Date.now()+15*60*1000});
       base.checkId=id;
     }
     return result();
