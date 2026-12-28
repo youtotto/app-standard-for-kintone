@@ -10,10 +10,12 @@ Kintoneのアプリを納品したあと、別の開発者やAIが「なぜこ�
 
 業務ルール、アプリの現行仕様、変更理由や試験結果は、AIのチャットだけでなく、利用企業のKintoneに残します。人もAIも、同じ情報を参照して次の仕事を進められるようにすることが目的です。
 
-**v1.0.0-beta.10｜無料β版・OSS**　｜　[配布ZIP](https://github.com/youtotto/app-standard-for-kintone/releases/download/v1.0.0-beta.10/app-standard-for-kintone-v1.0.0-beta.10.zip)　｜　[試用ガイド](docs/beta.md)　｜　[Apache License 2.0](LICENSE)　｜　提供元 [youtotto](https://github.com/youtotto)（個人）
+**v1.0.0-beta.11｜無料β版・OSS**　｜　[配布ZIP](https://github.com/youtotto/app-standard-for-kintone/releases/download/v1.0.0-beta.11/app-standard-for-kintone-v1.0.0-beta.11.zip)　｜　[試用ガイド](docs/beta.md)　｜　[Apache License 2.0](LICENSE)　｜　提供元 [youtotto](https://github.com/youtotto)（個人）
 
 > 本スキルは非公式のツールです。サイボウズ株式会社が提供・認定するものではありません。<br>
 > 「Kintone」はサイボウズ株式会社の登録商標です。
+
+[β11の新機能　未確認の質問を点検する](docs/confirmations.md)
 
 ## 紹介動画
 
@@ -164,9 +166,17 @@ AIは管理3アプリを[社内の業務ディレクトリ](kintone-chat-agent/r
 
 担当者は回答に挙がった記録を開き、今の画面と照らし合わせます。条件を変更する場合は、関連する通知や業務手順も一緒に見直せます。
 
-### Kintoneの画面から直接設定を変えたら？
+### 現場への確認が残っていたら？
 
-**β10で追加したこと**　開発が完了しても、「古い手順書は回収できた？」という質問には、まだ返事がないかもしれません。「開発・改善管理」で、質問ごとに確認先・期限・状況・回答を残せます。[使い方とβ9からの更新](docs/confirmations.md)
+> この対応の未確認事項を点検して。同じスペースの関連アプリまで見て、まずは報告だけお願いします。
+
+β11では「開発・改善管理」に残した質問を、Claudeが台帳や実際の画面と照らし合わせます。たとえば「貸出中の一覧は何順？」なら、返却予定日の早い順になっているか、設定と画面で確かめられます。ところが「同じ日に返す人が2人いたら、どちらに先に連絡する？」は、一覧を見ても分かりません。
+
+結果の記録を頼むと、分かったことは根拠とともに「確認済」に、人の判断が残るものは「確認中」にして、次に聞くことを残します。別のチャットでも、対応のURLから続きを相談できます。
+
+**β10をお使いなら、スキルの入れ替えだけで使えます。** [点検の頼み方とβ9からの更新](docs/confirmations.md)
+
+### Kintoneの画面から直接設定を変えたら？
 
 > 承認者の欄が増えています。前回から何が変わりましたか？　まず確認だけお願いします。
 
@@ -184,7 +194,7 @@ AIは管理3アプリを[社内の業務ディレクトリ](kintone-chat-agent/r
 
 ## 無料β版を試す
 
-1. [GitHub Releases](https://github.com/youtotto/app-standard-for-kintone/releases/tag/v1.0.0-beta.10) の「Assets」から `app-standard-for-kintone-v1.0.0-beta.10.zip` を社内で利用を許可されたClaudeにスキルとして登録します。登録名は `kintone-chat-agent` です。
+1. [GitHub Releases](https://github.com/youtotto/app-standard-for-kintone/releases/tag/v1.0.0-beta.11) の「Assets」から `app-standard-for-kintone-v1.0.0-beta.11.zip` を社内で利用を許可されたClaudeにスキルとして登録します。登録名は `kintone-chat-agent` です。
 2. **設計の相談**はKintoneに接続せずに始められます。新規なら「まず画面案だけ見せて」、既存なら「この資料から連携先と変更の影響を整理して」と頼んでください。
 3. **実機で試す**ときは、[試用ガイド](docs/beta.md)を確認し、空の非公開の通常スペースと架空データを使います。対象のスペースを指定して「ここに管理3アプリを作ってください」と依頼します。専用アイコンは自動設定されません。任意で使える3枚はZIPの `kintone-chat-agent/assets/icons/` にあります。
 
@@ -209,6 +219,12 @@ AIは管理3アプリを[社内の業務ディレクトリ](kintone-chat-agent/r
 - **閲覧・相談**　画面で読める範囲で続けられます。変更の依頼には、未反映と明記した案を1つまで提示できます。
 
 ### 実機での確認範囲
+
+#### β11　未確認事項の点検と引き継ぎ
+
+Claude（Opus 5.6）とEdgeを使い、架空の貸出データでβ11の公開候補（RC3）を試しました。一覧の並び順は「確認済」、同じ返却予定日の連絡順は「確認中」と記録されました。再点検で同じ内容は追記されず、新しいチャットも対象レコードから運用担当者への質問を特定できました。
+
+初回の読み取りでは、Claudeが2問をまとめた際に出力が途中で切れ、画面と台帳の読み取りで補いました。記録を依頼した際は2行を個別に照合して保存しました。回答の根拠と、実際に記録された内容を確認してください。
 
 #### β10　完了した対応に残る質問と、既存アプリの更新
 

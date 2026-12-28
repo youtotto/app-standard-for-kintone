@@ -1,16 +1,24 @@
 # 無料β版を試す
 
-App Standard for Kintone v1.0.0-beta.10　｜　提供元 [youtotto](https://github.com/youtotto)（個人）　｜　[Apache License 2.0](../LICENSE)
+App Standard for Kintone v1.0.0-beta.11　｜　提供元 [youtotto](https://github.com/youtotto)（個人）　｜　[Apache License 2.0](../LICENSE)
 
 ## 試す範囲を選ぶ
 
-[配布ページ](https://github.com/youtotto/app-standard-for-kintone/releases/tag/v1.0.0-beta.10) の `app-standard-for-kintone-v1.0.0-beta.10.zip` を登録します。同じスキルの複数版を同時に使うと、意図しない手順が選ばれることがあります。登録名は `kintone-chat-agent` です。
+[配布ページ](https://github.com/youtotto/app-standard-for-kintone/releases/tag/v1.0.0-beta.11) の `app-standard-for-kintone-v1.0.0-beta.11.zip` を登録します。同じスキルの複数版を同時に使うと、意図しない手順が選ばれることがあります。登録名は `kintone-chat-agent` です。
 
 **画面案だけ見る**　「問い合わせの担当と期限を管理したい。画面と一覧を提案して」と頼みます。Kintoneへの接続は不要です。
 
 **実際に作る**　[利用環境](../README.md#必要な環境と確認範囲)を確認し、空の非公開の通常スペースと架空のデータを用意します。普段使っている外部ブラウザで、ご本人が対象のKintoneにログインしてください。初期構築に使う長いJavaScriptの式は、元の出力と照合し、欠落や改変がないと確認できた場合だけ実行します。
 
 **接続できないとき**　画面で確認できる範囲の相談は続けられます。書き込み前と確認できた場合に限り、別ブラウザの提案を了承すると読み取りから再開します。作成途中や結果が分からないときは、作り直さずに元のタブの進捗と実物を照合します。[接続できないときの対応](../README.md#接続できないとき)
+
+## β10をお使いの方へ
+
+管理3アプリの更新は不要です。スキルを入れ替えたら、「開発・改善管理」で確認事項が残っている対応のURLをコピーして、Claudeに渡します。
+
+> この対応の未確認事項を点検して。同じスペースの関連アプリまで見て、報告だけお願いします。
+
+結果を確認してから「この対応の確認事項に点検結果を記録して」と頼みます。新しいチャットに同じURLを渡して、何が分かっていて誰の回答を待っているか聞いてみてください。[記録例と点検の範囲](confirmations.md)
 
 ## すでにβ9をお使いの方へ
 
