@@ -6,7 +6,7 @@
 |---|---|
 |業務管理|流れ biz_path、手順 biz_flow、判断 rule_current、例外と再開 rule_exception、未決と相談先 rule_pending|
 |アプリ管理|使い方 app_guide、現行仕様 current_spec、連携 impact_in・impact_out、変更可否 setting_rules、復旧 guide_reset|
-|開発・改善管理|依頼 request_body、変更内容 change_detail、結論 chosen、理由 reason、本人の判断 launch_note、試験結果 verification、次の対応 next_step|
+|開発・改善管理|依頼 request_body、変更内容 change_detail、結論 chosen、理由 reason、本人の判断 launch_note、試験結果 verification、次の対応 next_step、[現場への確認事項](confirmations.md) confirmation_items|
 
 業務とアプリには現在有効な状態だけを残す。停止時も固定ID・過去の記録・最終仕様を保持する。
 

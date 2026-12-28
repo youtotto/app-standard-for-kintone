@@ -2443,6 +2443,57 @@
         "label": "判断の適用日",
         "type": "DATE",
         "defaultNowValue": false
+      },
+      "confirmation_items": {
+        "code": "confirmation_items",
+        "type": "SUBTABLE",
+        "label": "確認事項一覧",
+        "fields": {
+          "confirm_question": {
+            "type": "SINGLE_LINE_TEXT",
+            "code": "confirm_question",
+            "label": "確認事項"
+          },
+          "confirm_to": {
+            "type": "SINGLE_LINE_TEXT",
+            "code": "confirm_to",
+            "label": "確認先"
+          },
+          "confirm_due": {
+            "type": "DATE",
+            "code": "confirm_due",
+            "label": "確認期限"
+          },
+          "confirm_state": {
+            "type": "DROP_DOWN",
+            "code": "confirm_state",
+            "label": "確認状況",
+            "options": {
+              "未着手": {
+                "label": "未着手",
+                "index": "0"
+              },
+              "確認中": {
+                "label": "確認中",
+                "index": "1"
+              },
+              "確認済": {
+                "label": "確認済",
+                "index": "2"
+              }
+            }
+          },
+          "confirm_result": {
+            "type": "MULTI_LINE_TEXT",
+            "code": "confirm_result",
+            "label": "確認結果"
+          },
+          "desk_ref": {
+            "type": "SINGLE_LINE_TEXT",
+            "code": "desk_ref",
+            "label": "Desk受付（任意）"
+          }
+        }
       }
     },
     "refs": {
@@ -2657,6 +2708,55 @@
             "size": {
               "width": "920",
               "innerHeight": "70"
+            }
+          }
+        ]
+      },
+      {
+        "code": "confirmation_items",
+        "type": "SUBTABLE",
+        "fields": [
+          {
+            "type": "SINGLE_LINE_TEXT",
+            "code": "confirm_question",
+            "size": {
+              "width": "265"
+            }
+          },
+          {
+            "type": "SINGLE_LINE_TEXT",
+            "code": "confirm_to",
+            "size": {
+              "width": "130"
+            }
+          },
+          {
+            "type": "DATE",
+            "code": "confirm_due",
+            "size": {
+              "width": "140"
+            }
+          },
+          {
+            "type": "DROP_DOWN",
+            "code": "confirm_state",
+            "size": {
+              "width": "125"
+            }
+          },
+          {
+            "type": "MULTI_LINE_TEXT",
+            "code": "confirm_result",
+            "size": {
+              "width": "275",
+              "innerHeight": "70"
+            }
+          },
+          {
+            "type": "SINGLE_LINE_TEXT",
+            "code": "desk_ref",
+            "size": {
+              "width": "150"
             }
           }
         ]
@@ -3559,6 +3659,18 @@
         ],
         "filterCond": "sharing not in (\"社内限定\") and readiness in (\"開始可\",\"開始不可\",\"確認待ち\",\"停止\",\"一部停止\")",
         "sort": "effective_on desc, launch_on desc"
+      },
+      "確認事項のある対応": {
+        "name": "確認事項のある対応",
+        "type": "LIST",
+        "index": "23",
+        "fields": [
+          "change_title",
+          "change_state",
+          "confirmation_items"
+        ],
+        "filterCond": "sharing not in (\"社内限定\") and confirm_question not in (\"\")",
+        "sort": "更新日時 desc"
       }
     },
     "actions": {

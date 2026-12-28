@@ -32,7 +32,7 @@ test('verify catches each configured view and related filter change with no writ
      obj.filterCond=prev;checked++;
    }
  }
- assert.equal(checked,42);
+ assert.equal(checked,43);
  assert.ok((await f.run('verify')).ok);
  assert.equal(f.writes().length,count);
 });

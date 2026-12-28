@@ -1,16 +1,20 @@
 # 無料β版を試す
 
-App Standard for Kintone v1.0.0-beta.9　｜　提供元 [youtotto](https://github.com/youtotto)（個人）　｜　[Apache License 2.0](../LICENSE)
+App Standard for Kintone v1.0.0-beta.10　｜　提供元 [youtotto](https://github.com/youtotto)（個人）　｜　[Apache License 2.0](../LICENSE)
 
 ## 試す範囲を選ぶ
 
-[GitHub Releases](https://github.com/youtotto/app-standard-for-kintone/releases/tag/v1.0.0-beta.9) の「Assets」から `app-standard-for-kintone-v1.0.0-beta.9.zip` を登録します。同じスキルの複数版を同時に使うと、意図しない手順が選ばれることがあります。登録名は `kintone-chat-agent` です。
+[配布ページ](https://github.com/youtotto/app-standard-for-kintone/releases/tag/v1.0.0-beta.10) の `app-standard-for-kintone-v1.0.0-beta.10.zip` を登録します。同じスキルの複数版を同時に使うと、意図しない手順が選ばれることがあります。登録名は `kintone-chat-agent` です。
 
 **画面案だけ見る**　「問い合わせの担当と期限を管理したい。画面と一覧を提案して」と頼みます。Kintoneへの接続は不要です。
 
 **実際に作る**　[利用環境](../README.md#必要な環境と確認範囲)を確認し、空の非公開の通常スペースと架空のデータを用意します。普段使っている外部ブラウザで、ご本人が対象のKintoneにログインしてください。初期構築に使う長いJavaScriptの式は、元の出力と照合し、欠落や改変がないと確認できた場合だけ実行します。
 
 **接続できないとき**　画面で確認できる範囲の相談は続けられます。書き込み前と確認できた場合に限り、別ブラウザの提案を了承すると読み取りから再開します。作成途中や結果が分からないときは、作り直さずに元のタブの進捗と実物を照合します。[接続できないときの対応](../README.md#接続できないとき)
+
+## すでにβ9をお使いの方へ
+
+管理3アプリはそのまま使えます。「管理3アプリを最新版に更新したい。まず変更点を教えて」と依頼し、診断、下書き、反映の順に進めます。[確認事項の使い方と更新方法](confirmations.md)
 
 ## チャットから試す
 
@@ -51,7 +55,7 @@ App Standard for Kintone v1.0.0-beta.9　｜　提供元 [youtotto](https://gith
 
 例として「新規受付だけを止めます。受付済みの分は処理を続けます」と依頼し、適用日と対象を伝えます。元の「開始可」が残り、「運用判断の履歴」に「一部停止」が別件として並ぶことを確認します。再開には新たなレビューと本人の判断が必要です。記録だけで入力や権限は制限されません。
 
-既存の管理アプリは、スキルを入れ替えただけでは変わりません。β7相当の管理3アプリには、[比較用の欄だけを追加](settings-test.md)できます。
+既存の管理アプリは、スキルを入れ替えただけでは変わりません。β9からは[確認事項の表と一覧を追加](confirmations.md)できます。β7相当の環境では[比較欄](settings-test.md)から順に追加します。
 
 ## 引き継ぎも試したいときだけ
 

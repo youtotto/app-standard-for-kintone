@@ -124,7 +124,8 @@ test('mixed settings revisions and edits during history lookup stop the read',as
 });
 test('check provides references and versions only, with no permission inferred from an empty list',async()=>{
   const f=fixture(),r=await f.run();
-  assert.deepEqual(Object.keys(r).sort(),['mode','notice','parentKey','related','settings','targets','warnings']);
+  assert.deepEqual(Object.keys(r).sort(),['confirmations','mode','notice','parentKey','related','settings','targets','warnings']);
+  assert.equal(r.confirmations,null);
   assert.deepEqual(r.settings.map(x=>[x.app,x.revision]),[['201','15'],['202','4']]);
   const settings=f.calls.filter(x=>x.path.startsWith('app/'));
   assert.deepEqual(settings.map(x=>x.body.app),['201','202','201','202']);
@@ -133,6 +134,13 @@ test('check provides references and versions only, with no permission inferred f
   assert.deepEqual(r.related,[]);assert.deepEqual(r.warnings,[]);
   assert.match(r.notice,/検索漏れ/);assert.match(r.notice,/許可は判定しない/);
   assert.doesNotMatch(JSON.stringify(r),/秘密|非公開|本人の発言|検証時の結論|user_only|private_formula|開始可/);
+});
+test('確認事項は指定対応の件数だけ。回答の本文と確認先は照会結果に出さない',async()=>{
+  const f=fixture();
+  f.c.confirmation_items=[table({confirm_question:'社外秘',confirm_to:'管理者名',confirm_result:'返答の原文',confirm_due:null,desk_ref:'',confirm_state:'確認済'})];
+  const r=await f.run();
+  assert.deepEqual(r.confirmations,{total:1,done:1,open:0,invalid:0,overdue:null});
+  assert.doesNotMatch(JSON.stringify(r),/社外秘|管理者名|返答の原文/);
 });
 test('current and secondary stops, holds, unimplemented proposals and unrelated changes stay distinct',async()=>{
   const f=fixture(),unrelated={main_app:'A-9',main_biz:'B-9'};

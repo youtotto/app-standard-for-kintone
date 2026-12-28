@@ -12,7 +12,7 @@ node scripts/upgrade.mjs stage HOST SPACE TICKET
 node scripts/upgrade.mjs deploy HOST SPACE TICKET
 ~~~
 
-diagnose で項目と配置を読み、不足・変更・独自追加を示す。ready のときだけ、[比較欄](settings.md)を「アプリ管理」の「管理用ID」に1つ追加できる。current は追加不要、blocked は原因を確認。本人の了承後に stage、下書き確認と反映許可後に deploy。同じタブで各段階の ticket を使う（15分）。失効・結果不明時は再送せず、実物と下書きを確認する。
+diagnose で差分を示す。ready のときだけ、提示されたアプリの不足分（比較欄、または[確認事項](confirmations.md)の表・一覧）を本人の了承後に stage。下書きで既存設定と一覧の保持を確認し、反映許可後に deploy、再診断。current は追加不要、blocked は原因を確認。同じタブで各段階の ticket を使う（15分）。失効・結果不明時は再送せず実物と下書きを確認する。
 
 ## 初回の設置
 

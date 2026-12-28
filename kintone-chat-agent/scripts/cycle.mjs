@@ -1,6 +1,7 @@
 // Build a GET-only page expression offline. A reading never grants permission.
 import {pathToFileURL} from 'node:url';
 
+import {progress} from './confirmations.mjs';
 import {survey,describe} from './survey.mjs';
 import {inspectApp,readReference,compareVersion,hashSettings} from './settings.mjs';
 
@@ -9,7 +10,7 @@ function readers(mode){
   if(mode==='app')return [inspectApp,readTargets,readReference,compareVersion,hashSettings,survey,describe];
   if(mode==='locate')return [readTargets];
   if(mode==='screen')return [readTargets,readScreen];
-  if(mode==='check')return [checkCycle,readTargets,readReference,compareVersion,hashSettings];
+  if(mode==='check')return [checkCycle,readTargets,readReference,compareVersion,hashSettings,progress];
   throw Error('app / locate / screen / check');
 }
 
@@ -161,7 +162,7 @@ async function readScreen(source,info,get,rev,guard){
   await fetchRevision('form/fields');
 }
 
-async function checkCycle(opt,readTargets,readReference,compareVersion,hashSettings){
+async function checkCycle(opt,readTargets,readReference,compareVersion,hashSettings,progress){
   const {changes,id}=opt;
   const {base,current,appKeys,bizKeys,get,link,guard,rev,valid,inventoryRows}=await readTargets(opt);
   const revisionOf=async app=>rev((await get('app/form/fields',{app})).revision);
@@ -228,7 +229,10 @@ async function checkCycle(opt,readTargets,readReference,compareVersion,hashSetti
     guard(String(last.$id?.value)===String(id)&&rev(last.$revision?.value)===rev(revision),'読取中に記録が変更されました。再確認');
   }
   for(const s of base.settings)guard(await revisionOf(s.app)===s.revision,'読取中に設定変更。再確認');
-  return {...base,related,warnings:[...warnings],
+  const items=current.confirmation_items?.value;
+  const confirmations=Array.isArray(items)&&items.every(r=>['confirm_question','confirm_to','confirm_due','confirm_state','confirm_result','desk_ref'].every(k=>Object.hasOwn(r.value?.[k]??{},'value')))?
+    progress(items.map(r=>Object.fromEntries(Object.entries(r.value).map(([k,v])=>[k,v.value])))):null;
+  return {...base,related,confirmations,warnings:[...warnings],
     notice:'comparison は設定版のみの照合。差異・未確認は台帳から app で確認。閲覧できる主・副対象の検索結果のみ。該当なしでも検索漏れや権限外の記録があり得る。適用日と本人の判断で、今の利用に関わる停止範囲と再開範囲、保留・要修正を照合。運用の許可は判定しない。'};
 }
 

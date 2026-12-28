@@ -52,7 +52,7 @@ export function createManager(plan, wait, catalog=spaceCatalog) {
       const a=actual[code];
       check(a?.type===f.type&&(!f.unique||a.unique)&&(!f.required||a.required),'項目の差異 '+code);
       if(f.type==='GROUP')check(a.openGroup===f.openGroup,'開閉設定の差異 '+code);
-      if(['fit_state','review_state','readiness','biz_state','app_state','docs_state','sharing','decision_route','risk_level'].includes(code))check((a.defaultValue??'')===(f.defaultValue??'')&&
+      if(['fit_state','review_state','readiness','biz_state','app_state','docs_state','sharing','decision_route','risk_level','confirm_state'].includes(code))check((a.defaultValue??'')===(f.defaultValue??'')&&
         JSON.stringify(Object.keys(a.options||{}).sort())===JSON.stringify(Object.keys(f.options).sort()),'判定欄の差異 '+code);
       if(f.fields)verifyFields(f.fields,a.fields);
       if(f.lookup)check(a.lookup?.relatedApp?.app===f.lookup.relatedApp.app&&a.lookup.relatedKeyField===f.lookup.relatedKeyField,'参照先の差異 '+code);
@@ -79,7 +79,7 @@ export function createManager(plan, wait, catalog=spaceCatalog) {
     }
   }
   const shape=rows=>rows.map(r=>[r.type,r.code||r.elementId||'',shape(r.layout||r.fields||[])]);
-  async function audit(api,ids){
+  async function audit(api,ids,existing=false){
     const result=[];
     for(const [i,p] of bind(ids).entries()){
       const app=ids[i],read=path=>api('app/'+path,'GET',{app});
@@ -125,7 +125,7 @@ export function createManager(plan, wait, catalog=spaceCatalog) {
     const matches=names.map(n=>info.candidates.filter(c=>c.name===n));
     if(command==='verify'){
       check(matches.every(m=>m.length===1),'同名の3アプリを一意に特定できません');
-      return audit(api,matches.map(m=>m[0].app));
+      return audit(api,matches.map(m=>m[0].app),true);
     }
     check(!info.candidates.length,'類似名の既存アプリがあります。新設を中止');
     check(approval===[domain,info.space,info.thread,info.private?'private':'public',mode].join('/'),'作成先・公開区分・モードを再確認');

@@ -2,6 +2,7 @@
 import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {createHash} from 'node:crypto';
+import {progress,columns} from './confirmations.mjs';
 import {readReference} from './settings.mjs';
 const pick=(x,keys)=>Object.fromEntries(keys.filter(k=>x?.[k]!=null).map(k=>[k,x[k]]));
 // Only copy the ordinary fields. Keep the text, markup, whitespace and line endings as saved.
@@ -32,6 +33,11 @@ function compactRow(row){
     table('setting_rules',['rule_item','rule_level','rule_limit','rule_check']);
   }
   if(kind==='change')table('also_apps',['also_app_id','relation_note'],'also_app_id');
+  if(kind==='change'&&Object.hasOwn(row,'confirmation_items')){
+    if(!Array.isArray(row.confirmation_items))throw Error('確認事項の取得範囲を確認');
+    table('confirmation_items',['id',...columns]);
+    r.confirmation_items=(r.confirmation_items??[]).filter(v=>progress([v]).total);
+  }
   return r;
 }
 export function handoff(mode='compact',input){
@@ -59,6 +65,7 @@ export function handoff(mode='compact',input){
   for(const r of rows){
     const need=[];
     if(r.change_key){
+      if(r.confirmation_items)r.confirmation_progress=progress(r.confirmation_items,input.today);
       if(!filled(r.readiness))need.push('運用判断が不明');
       if(['開始可','開始不可','確認待ち','停止','一部停止'].includes(r.readiness)&&!filled(r.launch_note))need.push('本人の判断原文を確認');
       const stop=['停止','一部停止'].includes(r.readiness);

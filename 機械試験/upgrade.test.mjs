@@ -11,11 +11,13 @@ const plan=JSON.parse(readFileSync(new URL('../kintone-chat-agent/assets/plan.js
 const group=app=>app.layout.find(row=>row.code==='id_group').layout;
 const field=plan[1].properties.settings_baseline,row=group(plan[1]).at(-1);
 const post='preview/app/form/fields',put='preview/app/form/layout',deploy='preview/app/deploy';
+const viewName='確認事項のある対応',viewPath='preview/app/views';
 
-function fixture({current=false,edit}={}){
+function fixture({current=false,edit,target=ids[1]}={}){
   const apps=plan.map((p,i)=>({name:p.name,appId:ids[i],spaceId:'7'}));
   const live=structuredClone(Object.fromEntries(plan.map((p,i)=>[ids[i],{
-    revision:'12',layout:p.layout,properties:{...p.properties,...p.refs,
+    revision:'12',layout:p.layout,views:Object.fromEntries(Object.entries(p.views).map(([k,v])=>
+      [k,{...v,id:String(100+Number(v.index)),sort:v.sort.replace('更新日時','modified')}])),properties:{...p.properties,...p.refs,
       [p.number]:{type:'RECORD_NUMBER',code:p.number,label:p.numberLabel},
       modified:{type:'UPDATED_TIME',code:'modified',label:'更新日時'}}
   }])));
@@ -37,9 +39,9 @@ function fixture({current=false,edit}={}){
       if(path==='apps')return {apps:structuredClone(apps.slice(body.offset,body.offset+body.limit))};
       if(path==='app')return structuredClone(apps.find(a=>a.appId===String(body.id)));
       if(path===deploy)return {apps:[{app:target,status:f.status??'SUCCESS'}]};
-      assert.match(path,/^(preview\/)?app\/form\/(fields|layout)$/);
+      assert.match(path,/^(preview\/)?app\/(form\/(fields|layout)|views)$/);
       const app=(path.startsWith('preview/')?draft:live)[body.app];
-      const key=path.endsWith('/fields')?'properties':'layout';
+      const key=path.endsWith('/fields')?'properties':path.endsWith('/views')?'views':'layout';
       return structuredClone({revision:app.revision,[key]:app[key]});
     }
     const app=draft[target];
@@ -54,10 +56,19 @@ function fixture({current=false,edit}={}){
     assert.equal(body.revision,app.revision);
     if(path===post){
       assert.equal(method,'POST');
-      assert.deepEqual(Object.keys(body.properties),['settings_baseline']);
+      assert.deepEqual(Object.keys(body.properties),[target===ids[1]?'settings_baseline':'confirmation_items']);
       assert.ok(!app.properties.settings_baseline);
       Object.assign(app.properties,body.properties);
       app.layout.push(structuredClone(row)); // Temporary placement must not survive the layout PUT.
+    }else if(path===viewPath){
+      assert.equal(method,'PUT');
+      assert.ok(app.properties.confirmation_items);
+      const old=app.views;
+      app.views=Object.fromEntries(Object.entries(body.views).map(([k,v])=>{
+        assert.ok(!('id' in v)&&!('builtinType' in v));
+        const before=old[k];
+        return [k,{name:k,id:before?.id??'987',...(before?.builtinType?{builtinType:before.builtinType}:{}),...v}];
+      }));
     }else{
       assert.equal(path,put);
       assert.equal(method,'PUT');
@@ -76,6 +87,82 @@ function fixture({current=false,edit}={}){
   return f;
 }
 
+const previous=a=>{
+  delete a.properties.confirmation_items;
+  delete a.views[viewName];
+  a.layout=a.layout.filter(r=>r.code!=='confirmation_items');
+};
+test('β9の開発・改善管理だけに確認事項を追加。既存の欄、独自設定、Desk委譲を維持',async()=>{
+  const f=fixture({current:true,target:ids[2],edit:(a,all)=>{
+    previous(a);
+    all[ids[1]].properties.setting_rules.fields.desk_actor={type:'SINGLE_LINE_TEXT',code:'desk_actor',label:'委譲先'};
+    a.layout[7].fields[0].size.width='990';
+  }});
+  const before=structuredClone(f.live),d=await f.run();
+  assert.equal(d.state,'ready');assert.equal(d.app,ids[2]);assert.equal(d.field,'confirmation_items');
+  assert.equal(d.view,viewName);
+  const staged=await f.run('stage',d.ticket);
+  assert.deepEqual(f.live,before);
+  assert.equal((await f.run('deploy',staged.ticket)).state,'updated');
+  assert.equal((await f.run()).state,'current');
+  assert.equal(f.live[ids[2]].layout[8].code,'confirmation_items');
+  assert.deepEqual(f.writes().map(x=>x.path),[post,put,viewPath,deploy]);
+  assert.equal(f.live[ids[2]].views[viewName].sort,'modified desc');
+  assert.equal(f.live[ids[2]].layout[7].fields[0].size.width,'990');
+  assert.deepEqual(f.live[ids[1]],before[ids[1]]);
+  assert.deepEqual(f.live[ids[0]],before[ids[0]]);
+});
+const onlyView=edit=>fixture({current:true,target:ids[2],edit:a=>{delete a.views[viewName];edit?.(a.views,a)}});
+test('一覧のみ不足。独自の表・カレンダー・カスタム・組み込み一覧と順番を保持し末尾に1件だけ追加',async()=>{
+  const f=onlyView(v=>{
+    const common={filterCond:'',sort:'modified desc'};
+    v['独自']={...common,name:'独自',index:'23',id:'209',type:'LIST',fields:['change_key']};
+    v['予定']={...common,name:'予定',index:'24',id:'210',type:'CALENDAR',date:'due_date',title:'change_title'};
+    v['集計']={...common,name:'集計',index:'25',id:'211',type:'CUSTOM',html:'<div></div>',device:'ANY',pager:false};
+    v['(作業者が自分)']={...common,name:'(作業者が自分)',index:'26',id:'212',type:'LIST',fields:['change_key'],builtinType:'ASSIGNEE'};
+    delete v['未完了の対応'];
+  });
+  const before=structuredClone(f.live);
+  const d=await f.run();assert.equal(d.field,undefined);assert.equal(d.view,viewName);
+  const s=await f.run('stage',d.ticket);
+  assert.deepEqual(f.live,before);
+  await f.run('deploy',s.ticket);
+  const added=f.live['33'].views[viewName];
+  assert.equal(added.index,'27');assert.equal(added.filterCond,plan[2].views[viewName].filterCond);
+  before['33'].views[viewName]=added;before['33'].revision='13';
+  assert.deepEqual(f.live,before);
+  assert.equal((await f.run()).state,'current');
+  assert.deepEqual(f.writes().map(w=>w.path),[viewPath,deploy]);
+});
+test('同名異条件・改名済み・一覧の欠損・社内限定の選択肢変更を見逃さない',async()=>{
+  for(const edit of [
+    a=>a.views[viewName].filterCond='',a=>a.views[viewName].fields.reverse(),
+    a=>{a.views['別名']={...a.views[viewName],name:'別名'};delete a.views[viewName]},
+    a=>{previous(a);delete a.views['未完了の対応'].fields},
+    a=>delete a.properties.sharing.options['社内限定']
+  ]){
+    const f=fixture({current:true,target:ids[2],edit});
+    assert.equal((await f.run()).state,'blocked');assert.equal(f.writes().length,0);
+  }
+});
+test('一覧の下書き競合・応答消失・既存IDの変更・追加条件の変化では反映しない',async()=>{
+  const f=onlyView(), d=await f.run();
+  f.draft['33'].views['未完了の対応'].sort='';
+  await assert.rejects(f.run('stage',d.ticket));assert.equal(f.writes().length,0);
+  for(const edit of [()=>{throw Error('通信断')},v=>v['未完了の対応'].id='499',v=>v[viewName].filterCond='']){
+    const g=onlyView();g.afterWrite=(_,a)=>edit(a.views);
+    await assert.rejects(g.stage());assert.deepEqual(g.writes().map(w=>w.path),[viewPath]);
+  }
+  const h=onlyView(), s=await h.stage();h.draft['33'].views[viewName].fields.reverse();
+  await assert.rejects(h.run('deploy',s.ticket));assert.deepEqual(h.writes().map(w=>w.path),[viewPath]);
+});
+test('独自の同名欄・異なる確認状況の選択肢は上書きしない',async()=>{
+  for(const edit of [a=>{previous(a);a.properties.local={code:'local',label:'確認事項',type:'SINGLE_LINE_TEXT'}},
+    a=>delete a.properties.confirmation_items.fields.confirm_state.options['確認中']]){
+    const f=fixture({current:true,target:ids[2],edit});
+    assert.equal((await f.run()).state,'blocked');assert.equal(f.writes().length,0);
+  }
+});
 test('β7の診断は読み取りだけ。独自欄・配置順・サイズを残し、比較欄の下書きと反映を分ける',async()=>{
   const f=fixture({edit:a=>{
     a.properties.local_note={type:'SINGLE_LINE_TEXT',code:'local_note',label:'社内用'};
